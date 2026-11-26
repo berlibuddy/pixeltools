@@ -91,17 +91,24 @@ export function createEditor(ws, opts) {
   const same = (a, b) => a.cells.length === b.cells.length && a.cells.every((v, i) => v === b.cells[i])
     && a.palette.length === b.palette.length && a.palette.every((c, i) => c.hex === b.palette[i].hex);
 
+  /* Regola di sicurezza: ogni comando controlla che l'editor sia acceso e che lo schema esista.
+     (Bug del 26/11: chiudendo il selettore dei colori DOPO essere usciti dal ritocco,
+     l'editor provava a salvare su uno schema che non c'era più → errore in console.) */
+  const current = () => (E.on ? getPattern() : null);
+
   /** Inizio di una modifica: si fotografa lo schema (per Annulla) */
   function begin() {
+    const P = current();
+    if (!P) return;
     if (E.pending) end();
-    E.pending = snapshot(getPattern());
+    E.pending = snapshot(P);
   }
   /** Fine di una modifica: se è cambiato qualcosa va nella storia */
   function end() {
-    const P = getPattern();
+    const P = current();
     const before = E.pending;
     E.pending = null;
-    if (!before || same(before, snapshot(P))) return;
+    if (!P || !before || same(before, snapshot(P))) return;
     E.undo.push(before);
     if (E.undo.length > HISTORY_MAX) E.undo.shift();
     E.redo = [];
@@ -114,14 +121,15 @@ export function createEditor(ws, opts) {
     undoBtn.disabled = !E.undo.length;
     redoBtn.disabled = !E.redo.length;
     const P = getPattern();
-    const filet = P?.tech === 'filet'; // nel Filet ci sono solo pieno e vuoto
+    if (!P) return;
+    const filet = P.tech === 'filet'; // nel Filet ci sono solo pieno e vuoto
     colorEditLabel.hidden = filet;
     colorAddLabel.hidden = filet || P.palette.length >= letters.length;
   }
 
   function step(from, to) {
-    const P = getPattern();
-    if (!from.length) return;
+    const P = current();
+    if (!P || !from.length) return;
     to.push(snapshot(P));
     restore(P, from.pop());
     E.active = Math.min(E.active, P.palette.length - 1);
@@ -134,11 +142,12 @@ export function createEditor(ws, opts) {
   function renderPalette() {
     const P = getPattern();
     if (!P) return;
+    E.active = Math.max(0, Math.min(E.active, P.palette.length - 1)); // mai un colore che non esiste
     paletteEl.replaceChildren(...P.palette.map((c, i) => {
       const b = h('button', {
         type: 'button', class: 'cr-swatch', role: 'radio',
         'aria-checked': String(i === E.active), 'aria-label': `Colore ${c.letter} ${c.hex}`,
-        onclick: () => { E.active = i; renderPalette(); },
+        onclick: () => { if (!E.on) return; E.active = i; renderPalette(); },
       }, c.letter);
       b.style.background = c.hex; // colore dal JavaScript: permesso dalla CSP
       b.style.color = c.ink;
@@ -151,19 +160,21 @@ export function createEditor(ws, opts) {
   // "Cambia colore": il colore attivo cambia mentre muovi il selettore, la storia si scrive alla fine
   colorEditLabel.addEventListener('pointerdown', () => { if (E.on) begin(); });
   colorEdit.addEventListener('input', () => {
-    const P = getPattern();
+    const P = current();
+    if (!P) return;
     if (!E.pending) begin(); // tastiera: il selettore si apre senza pointerdown
     const c = P.palette[E.active];
+    if (!c) return;
     Object.assign(c, paletteEntry(colorEdit.value, c.letter, c.name), { count: c.count });
     redraw();
     renderPalette();
   });
-  colorEdit.addEventListener('change', end);
+  colorEdit.addEventListener('change', () => { if (E.on) end(); else E.pending = null; });
 
   // "+ Nuovo colore": scegli il colore e diventa quello attivo
   colorAdd.addEventListener('change', () => {
-    const P = getPattern();
-    if (P.palette.length >= letters.length) return;
+    const P = current();
+    if (!P || P.palette.length >= letters.length) return;
     begin();
     const used = new Set(P.palette.map((c) => c.letter));
     const letter = [...letters].find((l) => !used.has(l));
@@ -210,8 +221,8 @@ export function createEditor(ws, opts) {
     return { mid: [(a.x + b.x) / 2, (a.y + b.y) / 2], dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
   }
   function startGesture() {
-    if (E.drawing) { // il primo dito aveva già colorato: torna com'era, niente storia
-      restore(getPattern(), E.pending);
+    if (E.drawing && E.pending && current()) { // il primo dito aveva già colorato: torna com'era, niente storia
+      restore(current(), E.pending);
       E.pending = null;
       E.drawing = false;
       redraw();
@@ -260,7 +271,7 @@ export function createEditor(ws, opts) {
   canvas.addEventListener('pointermove', (e) => {
     if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (gesture) { if (!gesture.ending && touches.size === 2) moveGesture(); return; }
-    if (!E.drawing) return;
+    if (!E.drawing || !current()) return;
     const c = cellAt(e);
     if (!c) return;
     for (const cell of lineCells(E.last[0], E.last[1], c[0], c[1])) paint(cell);
@@ -269,6 +280,7 @@ export function createEditor(ws, opts) {
   });
   function release(e) {
     touches.delete(e.pointerId);
+    if (!E.on) { tap = null; E.drawing = false; return; }
     if (gesture) {
       if (!gesture.ending) endGesture();
       if (!touches.size) gesture = null;
@@ -322,6 +334,7 @@ export function createEditor(ws, opts) {
     stop() {
       E.on = false;
       E.drawing = false;
+      E.pending = null; // una modifica "a metà" (es. selettore dei colori ancora aperto) si dimentica
       bar.hidden = true;
       stage.classList.remove('is-editing');
       touches.clear();
