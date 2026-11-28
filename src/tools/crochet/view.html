@@ -11,9 +11,13 @@
     <div class="tool-layout">
       <!-- Colonna sinistra: controlli -->
       <aside class="panel tool-sidebar">
-        <div class="cr-edit-note" id="cr-edit-note" hidden>
-          <p><strong>Stai ritoccando a mano.</strong> Le impostazioni sono ferme, così i ritocchi non si perdono.</p>
-          <button class="btn btn-small" type="button" id="cr-edit-exit">Torna alle impostazioni</button>
+        <!-- Riga di conferma: la sposta tool.js sotto il comando che cambierebbe la griglia -->
+        <div class="cr-confirm" id="cr-confirm" role="alert" hidden>
+          <p id="cr-confirm-text"></p>
+          <div class="cr-confirm-btns">
+            <button class="btn btn-small btn-primary" type="button" id="cr-confirm-yes">Cambia lo stesso</button>
+            <button class="btn btn-small" type="button" id="cr-confirm-no">Lascia com'era</button>
+          </div>
         </div>
         <h3 class="step-title"><span class="step-num">1</span> La tua foto</h3>
         <label class="dropzone dropzone-compact" id="cr-dropzone">
@@ -134,6 +138,10 @@
             <label class="btn btn-small" id="cr-color-edit-label">Cambia colore<input type="color" id="cr-color-edit" class="sr-only"></label>
             <label class="btn btn-small" id="cr-color-add-label">+ Nuovo colore<input type="color" id="cr-color-add" class="sr-only" value="#5bb8ff"></label>
           </div>
+          <div class="cr-editrow cr-editend">
+            <button class="btn btn-small" type="button" id="cr-reset" disabled>↺ Torna all'originale</button>
+            <button class="btn btn-small btn-primary" type="button" id="cr-done">✓ Fine</button>
+          </div>
         </div>
         <div class="stage cr-stage">
           <p class="stage-empty">Carica una foto per vedere qui lo schema.</p>
@@ -141,7 +149,7 @@
         </div>
         <div class="cr-edit-start" id="cr-edit-start" hidden>
           <button class="btn" type="button" id="cr-edit-btn">✏ Ritocca a mano</button>
-          <span class="hint">Correggi i quadretti col mouse o col dito.</span>
+          <span class="hint" id="cr-edit-hint">Correggi i quadretti col mouse o col dito.</span>
         </div>
         <section class="cr-diff" id="cr-diff" hidden aria-labelledby="cr-diff-title">
           <div class="cr-diff-head">

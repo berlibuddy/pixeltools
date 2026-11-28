@@ -5,7 +5,7 @@
            solo la prima volta che il tool viene aperto
    - init: collega i comandi (riceve la <section> del tool)
    ============================================================= */
-   import { luma, toHex, boxSample, paletteFromImage, majorityLabels, simplify, patternStats, importantColors, stylize, keepOutlines } from '../../core/pixel-engine.js';
+   import { luma, toHex, colorDist, boxSample, paletteFromImage, majorityLabels, simplify, patternStats, importantColors, stylize, keepOutlines } from '../../core/pixel-engine.js';
    import { $, $$, h, clamp } from '../../core/dom.js';
    import { createEditor, recount, paletteEntry } from './editor.js';
    import { formatBytes, baseName, isImage, downloadBlob } from '../../core/files.js';
@@ -69,9 +69,12 @@
      const diffColorsBtn = $('#cr-diff-colors-btn');
      const pngBtn = $('#cr-png');
      const pdfBtn = $('#cr-pdf');
-     const editNote = $('#cr-edit-note');
-     const editExit = $('#cr-edit-exit');
      const editStart = $('#cr-edit-start');
+     const editHint = $('#cr-edit-hint');
+     const resetBtn = $('#cr-reset');
+     const doneBtn = $('#cr-done');
+     const confirmRow = $('#cr-confirm');
+     const confirmText = $('#cr-confirm-text');
      const blankOpen = $('#cr-blank-open');
      const blankBox = $('#cr-blank');
      const blankW = $('#cr-blank-w');
@@ -98,7 +101,11 @@
        srcData: null,   // ImageData della foto (ridotta a max 800 px)
        fileName: '',
        tech: 'c2c',     // 'c2c' | 'filet' | 'sc'
-       pattern: null,   // schema calcolato
+       pattern: null,   // schema mostrato = base + ritocchi
+       base: null,      // schema calcolato dalla foto (o foglio vuoto), SENZA ritocchi
+       baseKey: '',     // impostazioni con cui è stata calcolata la base (per non ricalcolarla per niente)
+       // Griglia "confermata": cambiarla fa perdere i ritocchi, quindi si legge da qui e non dai campi
+       grid: { W: 40, tech: 'c2c', st: 20, rows: 24 },
        important: 0,    // colori "importanti" della foto (per il consiglio "Usa N colori")
        styled: [],      // foto stilizzate, una per forza (si ricalcolano solo con una foto nuova)
        layout: null,    // misure dell'anteprima (per sapere quale quadretto si tocca)
@@ -107,7 +114,8 @@
      };
    
      /* ---------- 9a. Calcoli (boxSample, paletteFromImage, majorityLabels, simplify, luma, toHex: vedi src/core/pixel-engine.js) ---------- */
-     const gauge = () => ({
+     const gauge = () => ({ st: S.grid.st, rows: S.grid.rows });
+     const readGauge = () => ({
        st: clamp(Number(gaugeSt.value) || 20, 1, 100),
        rows: clamp(Number(gaugeRows.value) || 24, 1, 100),
      });
@@ -121,7 +129,7 @@
    
      /** Colonne e righe dello schema */
      function gridSize() {
-       const W = clamp(Math.round(Number(widthIn.value) || 40), 10, 200);
+       const W = S.grid.W;
        const { width: sw, height: sh } = S.srcData;
        const raw = Math.round((W * sh) / sw / stitchRatio());
        return { W, H: clamp(raw, 1, MAX_ROWS), capped: raw > MAX_ROWS };
@@ -155,7 +163,7 @@
            base = keepOutlines(majorityLabels(S.styled[st], W, H, pal), base, pal);
          }
          labels = simplify(base, W, H, pal, Number(simplifyIn.value));
-         colors = pal.map((rgb) => ({ rgb }));
+         colors = pal.map((c) => ({ rgb: c }));
        }
    
        // Conta i punti per colore, ordina dal più usato e rinumera
@@ -321,13 +329,13 @@
        diffVerdict.textContent = VERDICTS[level];
        diffVerdict.dataset.level = String(level);
        diffList.replaceChildren(...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
-       diffWarn.hidden = level < 2 || editor.on; // il consiglio parla della foto: non mentre si ritocca
+       diffWarn.hidden = level < 2 || S.blank; // il consiglio parla della foto
        // "Questa foto ha N colori importanti": solo se non è già una foto difficile (lì servono MENO colori)
        const chosen = Number(colorsIn.value);
        const imp = S.important ?? 0;
        // …e non con lo stile "Sagoma": lì i 2 colori sono una scelta voluta
        const sagoma = ws.querySelector('input[name="cr-style"]:checked')?.value === 'sagoma';
-       const showColors = level < 2 && imp > chosen && !sagoma && !editor.on;
+       const showColors = level < 2 && imp > chosen && !sagoma && !S.blank;
        diffColors.hidden = !showColors;
        if (showColors) {
          diffColorsText.textContent = `Questa foto ha ${imp} colori importanti: con ${chosen} alcuni finiscono insieme.`;
@@ -338,42 +346,202 @@
      }
      diffColorsBtn.addEventListener('click', () => {
        colorsIn.value = diffColorsBtn.dataset.colors;
-       colorsIn.dispatchEvent(new Event('input', { bubbles: true }));
+       syncOutputs();
+       syncStyle();
+       commitSettings();
      });
 
-     /** Ricalcola tutto (chiamata quando cambia un'opzione) */
+     /* ---------- 9c-bis. Ritocchi "a strato" (28/11) ----------
+        I ritocchi stanno SOPRA lo schema calcolato, come un foglio trasparente:
+        - ov: quadretto → colore che gli hai dato (es. 125 → "#111111")
+        - rc: colori della foto che hai cambiato con "Cambia colore" (da → a)
+        - ex: colori aggiunti con "+ Nuovo colore"
+        Cambiando stile, colori, Stilizza, Semplifica (o soglia del Filet) lo schema si
+        ricalcola e i ritocchi si rimettono sopra. Se il loro colore non c'è più, si usa
+        quello quasi uguale (stessa tinta un po' diversa) oppure si aggiunge alla legenda. */
+     const L = { ov: new Map(), rc: [], ex: [] };
+     const SAME_COLOR = 300; // sotto questa distanza due colori sono "lo stesso" (es. 7BBEFA ≈ 79BCF8)
+     const hasLayers = () => L.ov.size > 0 || L.rc.length > 0 || L.ex.length > 0;
+     const dist = (a, b) => colorDist(a.r, a.g, a.b, b.r, b.g, b.b);
+     const freeLetter = (pal) => [...LETTERS].find((l) => !pal.some((c) => c.letter === l));
+     /** Impostazioni che NON cambiano la griglia: i ritocchi restano */
+     const settingsNow = () => ({
+       colors: colorsIn.value, stylize: stylizeIn.value, simplify: simplifyIn.value,
+       thresh: threshIn.value, invert: invertIn.checked,
+     });
+
+     /** Indice del colore hex nella palette: uguale, quasi uguale, oppure aggiunto (max 16) */
+     function colorIndex(pal, hex) {
+       const exact = pal.findIndex((c) => c.hex === hex);
+       if (exact >= 0) return exact;
+       const want = paletteEntry(hex, '', '');
+       let best = 0;
+       pal.forEach((c, j) => { if (dist(c, want) < dist(pal[best], want)) best = j; });
+       if (pal.length && dist(pal[best], want) < SAME_COLOR) return best;
+       if (pal.length >= LETTERS.length) return best;
+       pal.push(paletteEntry(hex, freeLetter(pal), `Colore ${pal.length + 1}`));
+       return pal.length - 1;
+     }
+
+     /** Schema mostrato = base (dalla foto) + colori cambiati + ritocchi */
+     function compose() {
+       const B = S.base;
+       const pal = B.palette.map((c) => ({ ...c }));
+       for (const { from, to } of L.rc) {
+         const was = paletteEntry(from, '', '');
+         let j = 0;
+         B.palette.forEach((c, k) => { if (dist(c, was) < dist(B.palette[j], was)) j = k; });
+         if (dist(B.palette[j], was) < SAME_COLOR) pal[j] = { ...paletteEntry(to, pal[j].letter, pal[j].name), count: 0 };
+       }
+       for (const hex of L.ex) colorIndex(pal, hex);
+       const cells = Uint8Array.from(B.cells);
+       for (const [i, hex] of L.ov) if (i < cells.length) cells[i] = colorIndex(pal, hex);
+       S.pattern = { ...B, cells, palette: pal };
+       recount(S.pattern);
+     }
+
+     const layers = {
+       get: () => ({ set: settingsNow(), ov: new Map(L.ov), rc: L.rc.map((r) => ({ ...r })), ex: [...L.ex] }),
+       same: (a, b) => JSON.stringify(a.set) === JSON.stringify(b.set)
+         && a.ov.size === b.ov.size && [...a.ov].every(([k, v]) => b.ov.get(k) === v)
+         && JSON.stringify(a.rc) === JSON.stringify(b.rc) && JSON.stringify(a.ex) === JSON.stringify(b.ex),
+       /** Rimette uno stato (Annulla / Ripeti): impostazioni nei cursori + ritocchi */
+       set(st) {
+         colorsIn.value = st.set.colors;
+         stylizeIn.value = st.set.stylize;
+         simplifyIn.value = st.set.simplify;
+         threshIn.value = st.set.thresh;
+         threshOut.textContent = st.set.thresh;
+         invertIn.checked = st.set.invert;
+         syncOutputs();
+         syncStyle();
+         L.ov = new Map(st.ov);
+         L.rc = st.rc.map((r) => ({ ...r }));
+         L.ex = [...st.ex];
+         clearTimeout(timer);
+         regenerate();
+       },
+       /** Un quadretto ritoccato (se torna uguale alla base, il ritocco sparisce) */
+       setCell(i, idx) {
+         const P = S.pattern;
+         P.cells[i] = idx;
+         if (idx === S.base.cells[i]) L.ov.delete(i); else L.ov.set(i, P.palette[idx].hex);
+       },
+       /** "Cambia colore": un colore della foto si ricorda come "da → a"; uno tuo si cambia ovunque */
+       recolor(idx, value) {
+         const P = S.pattern;
+         const old = P.palette[idx];
+         const next = paletteEntry(value, old.letter, old.name);
+         if (idx < S.base.palette.length) {
+           const from = S.base.palette[idx].hex;
+           L.rc = L.rc.filter((r) => r.from !== from);
+           if (next.hex !== from) L.rc.push({ from, to: next.hex });
+         } else {
+           L.ex = L.ex.map((x) => (x === old.hex ? next.hex : x));
+           for (const [k, v] of L.ov) if (v === old.hex) L.ov.set(k, next.hex);
+         }
+         P.palette[idx] = { ...next, count: old.count };
+       },
+       addColor(value) {
+         const hex = paletteEntry(value, '', '').hex;
+         if (!S.pattern.palette.some((c) => c.hex === hex)) L.ex.push(hex);
+         compose();
+         return S.pattern.palette.findIndex((c) => c.hex === hex);
+       },
+       /** Sfondo per la Gomma: nel Filet "Vuoto", altrimenti il colore più usato della base */
+       bg() {
+         const pal = S.base?.palette ?? [];
+         return S.base?.tech === 'filet' ? Math.max(0, pal.findIndex((c) => c.name === 'Vuoto')) : 0;
+       },
+     };
+
+     /** Numero di ritocchi sotto lo schema + bottone "Torna all'originale" */
+     function renderLayersInfo() {
+       const n = L.ov.size, rc = L.rc.length, ex = L.ex.length;
+       resetBtn.disabled = !hasLayers();
+       if (!hasLayers()) { editHint.textContent = 'Correggi i quadretti col mouse o col dito.'; return; }
+       const parts = [];
+       if (n) parts.push(`${n} ${n === 1 ? 'quadretto ritoccato' : 'quadretti ritoccati'}`);
+       if (rc) parts.push(`${rc} ${rc === 1 ? 'colore cambiato' : 'colori cambiati'}`);
+       if (ex) parts.push(`${ex} ${ex === 1 ? 'colore nuovo' : 'colori nuovi'}`);
+       editHint.textContent = `${parts.join(' · ')}: restano anche se cambi stile o colori.`;
+     }
+
+     /** Ricalcola tutto (chiamata quando cambia un'opzione): base dalla foto + ritocchi sopra */
      function regenerate() {
-       if (editor.on) return; // mentre si ritocca lo schema non si ricalcola dalla foto
-       if (!S.srcData) { rowsOut.textContent = '—'; return; }
-       const size = gridSize();
-       rowsOut.textContent = String(size.H);
-       S.pattern = buildPattern();
+       if (!S.srcData && !S.blank) { rowsOut.textContent = '—'; return; }
+       let size = null;
+       if (!S.blank) {
+         size = gridSize();
+         rowsOut.textContent = String(size.H);
+         const key = JSON.stringify([settingsNow(), S.grid]);
+         if (key !== S.baseKey) { S.base = buildPattern(); S.baseKey = key; }
+       }
+       compose();
        renderPreview();
        renderLegend(S.pattern);
        renderInfo(S.pattern);
        renderDifficulty(S.pattern);
+       renderLayersInfo();
+       editor.sync();
        pngBtn.disabled = false;
        pdfBtn.disabled = false;
-       editStart.hidden = false;
-       if (size.capped) setStatus(status, `⚠ Altezza limitata a ${MAX_ROWS} righe: riduci la larghezza.`, 'warn');
+       editStart.hidden = editor.on;
+       if (size?.capped) setStatus(status, `⚠ Altezza limitata a ${MAX_ROWS} righe: riduci la larghezza.`, 'warn');
      }
+     /** Un cambio di impostazioni finito (cursore lasciato, stile scelto) entra nella storia */
+     const commitSettings = () => { clearTimeout(timer); regenerate(); editor.commit(); };
+
+     /* Cambi che rifanno la GRIGLIA (larghezza, tecnica, campione, foto, foglio vuoto):
+        i ritocchi non possono restare (i quadretti sono altri) → se ce ne sono, prima
+        una riga di conferma sotto il comando toccato (niente finestre del browser). */
+     let pendingGrid = null;
+     function gridChange(kind, message, anchor, apply, revert) {
+       if (!hasLayers()) { editor.reset(); apply(); editor.reset(); return; }
+       if (pendingGrid && pendingGrid.kind !== kind) pendingGrid.revert();
+       pendingGrid = { kind, apply, revert };
+       confirmText.textContent = message;
+       anchor.after(confirmRow);
+       confirmRow.hidden = false;
+     }
+     function closeConfirm() { confirmRow.hidden = true; pendingGrid = null; }
+     $('#cr-confirm-yes').addEventListener('click', () => {
+       const p = pendingGrid;
+       closeConfirm();
+       if (!p) return;
+       L.ov.clear(); L.rc = []; L.ex = [];
+       editor.reset();
+       p.apply();
+       editor.reset();
+     });
+     $('#cr-confirm-no').addEventListener('click', () => { pendingGrid?.revert(); closeConfirm(); });
      let timer;
      const schedule = () => { clearTimeout(timer); timer = setTimeout(regenerate, 120); };
    
      /* ---------- 9c. Controlli ---------- */
+     function setTech(t) {
+       S.tech = t;
+       S.grid.tech = t;
+       $$('input[name="cr-tech"]', ws).forEach((r) => { r.checked = r.value === t; });
+       $$('.tech-panel', ws).forEach((panel) => {
+         panel.hidden = !panel.dataset.show.split(' ').includes(t);
+       });
+       techHint.textContent = TECH[t].hint;
+     }
      $$('input[name="cr-tech"]', ws).forEach((radio) => {
        radio.addEventListener('change', () => {
-         S.tech = radio.value;
-         $$('.tech-panel', ws).forEach((panel) => {
-           panel.hidden = !panel.dataset.show.split(' ').includes(S.tech);
-         });
-         techHint.textContent = TECH[S.tech].hint;
-         schedule();
+         const t = radio.value;
+         gridChange('tech', 'Cambiando la tecnica i ritocchi si perdono.', $('.choice-list', ws), () => {
+           setTech(t);
+           if (S.blank) { makeBlank(S.base.W, S.base.H); return; }
+           regenerate();
+         }, () => setTech(S.tech));
        });
      });
      techHint.textContent = TECH.c2c.hint;
    
      colorsIn.addEventListener('input', () => { syncOutputs(); syncStyle(); schedule(); });
+     for (const inp of [colorsIn, stylizeIn, simplifyIn, threshIn]) inp.addEventListener('change', commitSettings);
      /** Scrive le etichette dei cursori (es. "medio" invece di "2", anche per i lettori di schermo) */
      function syncOutputs() {
        colorsOut.textContent = colorsIn.value;
@@ -398,19 +566,35 @@
        simplifyIn.value = p.simplify;
        syncOutputs();
        styleHint.textContent = p.hint;
-       schedule();
+       commitSettings();
      }));
      for (const inp of [simplifyIn, stylizeIn]) inp.addEventListener('input', () => { syncOutputs(); syncStyle(); schedule(); });
      threshIn.addEventListener('input', () => { threshOut.textContent = threshIn.value; schedule(); });
-     [widthIn, gaugeSt, gaugeRows].forEach((el) => el.addEventListener('input', schedule));
-     invertIn.addEventListener('change', schedule);
+     invertIn.addEventListener('change', commitSettings);
+     // Larghezza e campione cambiano la griglia (con ritocchi: prima la conferma)
+     widthIn.addEventListener('input', () => {
+       const W = clamp(Math.round(Number(widthIn.value) || 40), 10, 200);
+       if (W === S.grid.W || S.blank) return;
+       gridChange('width', 'Cambiando la larghezza i ritocchi si perdono.', widthIn.closest('.field-row'),
+         () => { S.grid.W = W; schedule(); }, () => { widthIn.value = S.grid.W; });
+     });
+     [gaugeSt, gaugeRows].forEach((el) => el.addEventListener('input', () => {
+       const g = readGauge();
+       if (g.st === S.grid.st && g.rows === S.grid.rows) return;
+       const apply = () => { Object.assign(S.grid, g); schedule(); };
+       if (S.tech !== 'sc' || S.blank) { apply(); return; } // fuori dal punto basso il campione non cambia la griglia
+       gridChange('gauge', 'Cambiando il campione i ritocchi si perdono.', gaugeSt.closest('.field-row'), apply,
+         () => { gaugeSt.value = S.grid.st; gaugeRows.value = S.grid.rows; });
+     }));
      symbolsIn.addEventListener('change', renderPreview);
    
      /* ---------- 9d. Caricamento foto ---------- */
-     setupDropzone($('#cr-dropzone'), async (files) => {
-       if (editor.on) return; // mentre si ritocca non si cambia foto (anche trascinandola)
+     setupDropzone($('#cr-dropzone'), (files) => {
        const file = files.find(isImage);
        if (!file) { setStatus(status, '✖ Seleziona un\'immagine (JPG, PNG, WebP…).', 'error'); return; }
+       gridChange('photo', 'Con una foto nuova i ritocchi si perdono.', $('#cr-dropzone'), () => loadPhoto(file), () => {});
+     });
+     async function loadPhoto(file) {
        try {
          setStatus(status, 'Leggo la foto…');
          // max 800 px: più che sufficiente per uno schema da 200 punti, e veloce
@@ -419,6 +603,7 @@
          S.important = importantColors(S.srcData);
          S.styled = [];
          S.blank = false;
+         S.baseKey = '';
          c.width = c.height = 0;
          S.fileName = file.name;
          fileLabel.textContent = `🖼 ${file.name} · ${formatBytes(file.size)}`;
@@ -427,11 +612,12 @@
          canvas.hidden = false;
          setStatus(status, '✔ Schema pronto. Cambia larghezza e colori: l\'anteprima si aggiorna da sola.', 'success');
          regenerate();
+         editor.reset();
        } catch (err) {
          console.error(err);
          setStatus(status, `✖ ${err.message}`, 'error');
        }
-     });
+     }
    
      /* ---------- 9e. Editor: ritocco a mano e foglio vuoto (vedi editor.js) ---------- */
      const editor = createEditor(ws, {
@@ -439,7 +625,8 @@
        getPattern: () => S.pattern,
        getLayout: () => S.layout,
        redraw: renderPreview,
-       refresh: () => { renderPreview(); renderLegend(S.pattern); renderInfo(S.pattern); renderDifficulty(S.pattern); },
+       refresh: () => { recount(S.pattern); renderPreview(); renderLegend(S.pattern); renderInfo(S.pattern); renderDifficulty(S.pattern); renderLayersInfo(); },
+       layers,
        zoomBy: (f) => {
          // ingrandisce tenendo fermo il centro di quello che si sta guardando
          const cx = (stage.scrollLeft + stage.clientWidth / 2) / Math.max(1, stage.scrollWidth);
@@ -451,17 +638,6 @@
        },
      });
 
-     // Le impostazioni si fermano mentre si ritocca (restano attivi lettere, PNG e PDF)
-     const lockables = () => $$('.tool-sidebar input, .tool-sidebar button', ws)
-       .filter((el) => !el.closest('.cr-edit-note') && el !== symbolsIn && el !== pngBtn && el !== pdfBtn);
-     function setLocked(on) {
-       for (const el of lockables()) el.disabled = on;
-       $('#cr-dropzone').classList.toggle('is-disabled', on);
-       editNote.hidden = !on;
-       editStart.hidden = on || !S.pattern;
-       if (on) blankBox.hidden = true;
-     }
-
      /** Sul telefono (schermo touch) i quadretti partono larghi almeno 18 px: misura adatta al dito */
      function touchZoom() {
        if (!window.matchMedia('(pointer: coarse)').matches) return 1;
@@ -470,80 +646,59 @@
        return Math.max(1, 18 / fit);
      }
 
-     function startEditing() {
-       recount(S.pattern);
+     /* Ritocco a mano: gli strumenti si aprono sopra lo schema. Le impostazioni restano
+        attive (niente più blocco): i ritocchi stanno sopra e non si perdono. */
+     function openEditor() {
        S.zoom = touchZoom();
-       // Sfondo per la Gomma: nel Filet "Vuoto", altrimenti il colore più usato
-       const pal = S.pattern.palette;
-       const bg = S.pattern.tech === 'filet'
-         ? Math.max(0, pal.findIndex((c) => c.name === 'Vuoto'))
-         : pal.reduce((best, c, i) => (c.count > pal[best].count ? i : best), 0);
-       const active = pal.length > 1 ? (bg === 0 ? 1 : 0) : 0;
-       editor.start(active, bg);
-       setLocked(true);
-       renderPreview();
-       renderLegend(S.pattern);
-       renderDifficulty(S.pattern);
-       editNote.querySelector('button').focus();
-     }
-     $('#cr-edit-btn').addEventListener('click', startEditing);
-
-     // "Torna alle impostazioni": se ci sono ritocchi chiede conferma con un secondo tocco (niente finestre)
-     let confirmTimer;
-     editExit.addEventListener('click', () => {
-       if (editor.changed && !editExit.dataset.confirm) {
-         editExit.dataset.confirm = '1';
-         editExit.textContent = 'Sicuro? I ritocchi si perdono: tocca di nuovo';
-         clearTimeout(confirmTimer);
-         confirmTimer = setTimeout(resetExit, 5000);
-         return;
-       }
-       resetExit();
-       editor.stop();
-       setLocked(false);
-       S.zoom = 1;
-       if (S.srcData && !S.blank) { regenerate(); return; }
-       // Foglio vuoto: si torna alla pagina senza schema
-       S.blank = false;
-       S.pattern = null;
-       canvas.hidden = true;
-       stageEmpty.hidden = false;
-       legendEl.replaceChildren();
-       info.textContent = '—';
-       diffBox.hidden = true;
-       pngBtn.disabled = true;
-       pdfBtn.disabled = true;
+       const bg = layers.bg();
+       editor.start(S.pattern.palette.length > 1 ? (bg === 0 ? 1 : 0) : 0);
        editStart.hidden = true;
-       setStatus(status, '');
-     });
-     function resetExit() {
-       clearTimeout(confirmTimer);
-       delete editExit.dataset.confirm;
-       editExit.textContent = 'Torna alle impostazioni';
+       renderPreview();
+       ws.querySelector('input[name="cr-tool"]:checked')?.focus();
      }
+     $('#cr-edit-btn').addEventListener('click', openEditor);
+     doneBtn.addEventListener('click', () => {
+       editor.stop();
+       S.zoom = 1;
+       editStart.hidden = false;
+       renderPreview();
+       $('#cr-edit-btn').focus();
+     });
+     // "Torna all'originale": via tutti i ritocchi in un colpo (si può annullare)
+     resetBtn.addEventListener('click', () => {
+       L.ov.clear(); L.rc = []; L.ex = [];
+       regenerate();
+       editor.commit();
+     });
 
      // Foglio vuoto: misure scelte da te, due colori di partenza (nel Filet: vuoto e pieno)
      blankOpen.addEventListener('click', () => {
        blankBox.hidden = !blankBox.hidden;
        blankOpen.setAttribute('aria-expanded', String(!blankBox.hidden));
      });
+     function makeBlank(W, H) {
+       const palette = S.tech === 'filet'
+         ? [paletteEntry('#FFFFFF', 'A', 'Vuoto'), paletteEntry('#111111', 'B', 'Pieno')]
+         : [paletteEntry('#F7F3EA', 'A', 'Colore 1'), paletteEntry('#1F2347', 'B', 'Colore 2')];
+       S.base = { W, H, ratio: stitchRatio(), cells: new Uint8Array(W * H), palette, tech: S.tech };
+       S.baseKey = '';
+       S.blank = true;
+       stageEmpty.hidden = true;
+       canvas.hidden = false;
+       regenerate();
+     }
      $('#cr-blank-create').addEventListener('click', () => {
        const W = clamp(Math.round(Number(blankW.value) || 30), 5, 200);
        const H = clamp(Math.round(Number(blankH.value) || 30), 5, 200);
        blankW.value = W;
        blankH.value = H;
-       const palette = S.tech === 'filet'
-         ? [paletteEntry('#FFFFFF', 'A', 'Vuoto'), paletteEntry('#111111', 'B', 'Pieno')]
-         : [paletteEntry('#F7F3EA', 'A', 'Colore 1'), paletteEntry('#1F2347', 'B', 'Colore 2')];
-       S.pattern = { W, H, ratio: stitchRatio(), cells: new Uint8Array(W * H), palette, tech: S.tech };
-       S.blank = true;
-       stageEmpty.hidden = true;
-       canvas.hidden = false;
-       pngBtn.disabled = false;
-       pdfBtn.disabled = false;
-       setStatus(status, '✔ Foglio pronto: scegli un colore e disegna.', 'success');
-       startEditing();
-       renderInfo(S.pattern);
+       gridChange('blank', 'Con un foglio nuovo i ritocchi si perdono.', blankBox, () => {
+         makeBlank(W, H);
+         blankBox.hidden = true;
+         blankOpen.setAttribute('aria-expanded', 'false');
+         setStatus(status, '✔ Foglio pronto: scegli un colore e disegna.', 'success');
+         if (!editor.on) openEditor();
+       }, () => {});
      });
 
      /* ---------- 9f. Esportazione ---------- */

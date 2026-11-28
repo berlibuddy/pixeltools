@@ -9,6 +9,14 @@
    - Colori: tocchi un quadratino per sceglierlo, "Cambia colore", "+ Nuovo colore"
    Lo schema (P) è lo stesso oggetto che usano anteprima, legenda, PNG e PDF:
    P = { W, H, cells: Uint8Array, palette: [{ r, g, b, hex, letter, name, ink, count }], tech }
+   RITOCCHI "A STRATO" (28/11): l'editor non salva lo schema intero ma i RITOCCHI
+   (quali quadretti hai toccato, con che colore; colori cambiati o aggiunti) insieme
+   alle impostazioni. Li gestisce tool.js con `layers`; qui si usano solo così:
+     layers.get() / set(s) / same(a, b)   stato da ricordare per Annulla / Ripeti
+     layers.setCell(i, colore)            un quadretto ritoccato
+     layers.recolor(colore, hex)          "Cambia colore"
+     layers.addColor(hex) → colore        "+ Nuovo colore"
+     layers.bg()                          colore dello sfondo (per la Gomma)
    ============================================================= */
 import { $, h } from '../../core/dom.js';
 import { luma, toHex, parseHex } from '../../core/pixel-engine.js';
@@ -73,7 +81,7 @@ export function paletteEntry(hex, letter, name) {
  *       redraw() (solo il disegno), refresh() (disegno + legenda + numeri), zoomBy(f)
  */
 export function createEditor(ws, opts) {
-  const { canvas, stage, letters, getPattern, getLayout, redraw, refresh, zoomBy } = opts;
+  const { canvas, stage, letters, getPattern, getLayout, redraw, refresh, zoomBy, layers } = opts;
   const bar = $('#cr-editbar');
   const paletteEl = $('#cr-palette');
   const undoBtn = $('#cr-undo');
@@ -84,35 +92,38 @@ export function createEditor(ws, opts) {
   const colorAddLabel = $('#cr-color-add-label');
   const toolHint = $('#cr-tool-hint');
 
-  const E = { on: false, tool: 'pencil', active: 0, bg: 0, undo: [], redo: [], pending: null, drawing: false, last: null, frame: 0 };
+  // saved = l'ultimo stato messo nella storia: serve a registrare anche i cambi di impostazioni
+  const E = { on: false, tool: 'pencil', active: 0, undo: [], redo: [], saved: null, pending: null, drawing: false, last: null, frame: 0 };
 
-  const snapshot = (P) => ({ cells: Uint8Array.from(P.cells), palette: P.palette.map((c) => ({ ...c })) });
-  const restore = (P, s) => { P.cells = Uint8Array.from(s.cells); P.palette = s.palette.map((c) => ({ ...c })); };
-  const same = (a, b) => a.cells.length === b.cells.length && a.cells.every((v, i) => v === b.cells[i])
-    && a.palette.length === b.palette.length && a.palette.every((c, i) => c.hex === b.palette[i].hex);
+  /** Mette nella storia lo stato "prima", se è davvero cambiato qualcosa */
+  function record(before) {
+    const now = layers.get();
+    E.saved = now;
+    if (!before || layers.same(before, now)) return false;
+    E.undo.push(before);
+    if (E.undo.length > HISTORY_MAX) E.undo.shift();
+    E.redo = [];
+    updateButtons();
+    return true;
+  }
 
   /* Regola di sicurezza: ogni comando controlla che l'editor sia acceso e che lo schema esista.
      (Bug del 26/11: chiudendo il selettore dei colori DOPO essere usciti dal ritocco,
      l'editor provava a salvare su uno schema che non c'era più → errore in console.) */
   const current = () => (E.on ? getPattern() : null);
 
-  /** Inizio di una modifica: si fotografa lo schema (per Annulla) */
+  /** Inizio di una modifica: si fotografano i ritocchi (per Annulla) */
   function begin() {
-    const P = current();
-    if (!P) return;
+    if (!current()) return;
     if (E.pending) end();
-    E.pending = snapshot(P);
+    E.pending = layers.get();
   }
   /** Fine di una modifica: se è cambiato qualcosa va nella storia */
   function end() {
-    const P = current();
     const before = E.pending;
     E.pending = null;
-    if (!P || !before || same(before, snapshot(P))) return;
-    E.undo.push(before);
-    if (E.undo.length > HISTORY_MAX) E.undo.shift();
-    E.redo = [];
-    recount(P);
+    if (!current() || !before) return;
+    if (!record(before)) return;
     refresh();
     renderPalette();
   }
@@ -127,15 +138,15 @@ export function createEditor(ws, opts) {
     colorAddLabel.hidden = filet || P.palette.length >= letters.length;
   }
 
+  /** Annulla / Ripeti: vale per i ritocchi E per i cambi di impostazioni (stile, colori…) */
   function step(from, to) {
-    const P = current();
-    if (!P || !from.length) return;
-    to.push(snapshot(P));
-    restore(P, from.pop());
-    E.active = Math.min(E.active, P.palette.length - 1);
-    recount(P);
-    refresh();
+    if (!getPattern() || !from.length) return;
+    E.pending = null;
+    to.push(layers.get());
+    layers.set(from.pop()); // ricalcola lo schema e ridisegna tutto
+    E.saved = layers.get();
     renderPalette();
+    updateButtons();
   }
 
   /* ---------- Colori ---------- */
@@ -163,9 +174,8 @@ export function createEditor(ws, opts) {
     const P = current();
     if (!P) return;
     if (!E.pending) begin(); // tastiera: il selettore si apre senza pointerdown
-    const c = P.palette[E.active];
-    if (!c) return;
-    Object.assign(c, paletteEntry(colorEdit.value, c.letter, c.name), { count: c.count });
+    if (!P.palette[E.active]) return;
+    layers.recolor(E.active, colorEdit.value);
     redraw();
     renderPalette();
   });
@@ -176,10 +186,7 @@ export function createEditor(ws, opts) {
     const P = current();
     if (!P || P.palette.length >= letters.length) return;
     begin();
-    const used = new Set(P.palette.map((c) => c.letter));
-    const letter = [...letters].find((l) => !used.has(l));
-    P.palette.push(paletteEntry(colorAdd.value, letter, `Colore ${P.palette.length + 1}`));
-    E.active = P.palette.length - 1;
+    E.active = layers.addColor(colorAdd.value);
     end();
     renderPalette();
   });
@@ -188,7 +195,7 @@ export function createEditor(ws, opts) {
   function setTool(t) {
     E.tool = t;
     ws.querySelectorAll('input[name="cr-tool"]').forEach((r) => { r.checked = r.value === t; });
-    toolHint.textContent = TOOL_HINTS[t](getPattern()?.palette[E.bg]?.letter ?? 'A');
+    toolHint.textContent = TOOL_HINTS[t](getPattern()?.palette[layers.bg()]?.letter ?? 'A');
   }
   ws.querySelectorAll('input[name="cr-tool"]').forEach((r) => r.addEventListener('change', () => setTool(r.value)));
   undoBtn.addEventListener('click', () => step(E.undo, E.redo));
@@ -208,8 +215,7 @@ export function createEditor(ws, opts) {
   }
   const drawSoon = () => { if (!E.frame) E.frame = requestAnimationFrame(() => { E.frame = 0; redraw(); }); };
   function paint([x, y]) {
-    const P = getPattern();
-    P.cells[y * P.W + x] = E.tool === 'eraser' ? E.bg : E.active;
+    layers.setCell(y * getPattern().W + x, E.tool === 'eraser' ? layers.bg() : E.active);
   }
 
   /* Dita sullo schema (solo touch): con due dita si sposta e si ingrandisce */
@@ -222,7 +228,7 @@ export function createEditor(ws, opts) {
   }
   function startGesture() {
     if (E.drawing && E.pending && current()) { // il primo dito aveva già colorato: torna com'era, niente storia
-      restore(current(), E.pending);
+      layers.set(E.pending);
       E.pending = null;
       E.drawing = false;
       redraw();
@@ -298,7 +304,10 @@ export function createEditor(ws, opts) {
         return;
       }
       begin();
-      floodFill(P.cells, P.W, P.H, cell[1] * P.W + cell[0], E.active);
+      // Riempi su una copia, poi ogni quadretto cambiato diventa un ritocco
+      const filled = Uint8Array.from(P.cells);
+      floodFill(filled, P.W, P.H, cell[1] * P.W + cell[0], E.active);
+      filled.forEach((v, i) => { if (v !== P.cells[i]) layers.setCell(i, v); });
       end();
       return;
     }
@@ -311,19 +320,22 @@ export function createEditor(ws, opts) {
 
   // Tastiera: Ctrl+Z annulla, Ctrl+Y o Ctrl+Maiusc+Z ripete (non mentre si scrive in un campo)
   ws.addEventListener('keydown', (e) => {
-    if (!E.on || !(e.ctrlKey || e.metaKey) || e.target.matches('input[type="number"], input[type="text"]')) return;
+    // anche con gli strumenti chiusi: Annulla vale pure per un cambio di stile
+    if (!getPattern() || !(e.ctrlKey || e.metaKey) || e.target.matches('input[type="number"], input[type="text"]')) return;
     const k = e.key.toLowerCase();
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); step(E.undo, E.redo); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); step(E.redo, E.undo); }
   });
 
   return {
     get on() { return E.on; },
-    get changed() { return E.undo.length > 0; },
-    start(active = 0, bg = 0) {
+    /** Un cambio fatto fuori dall'editor (stile, colori, Torna all'originale) entra nella storia */
+    commit() { if (record(E.saved)) renderPalette(); },
+    /** La griglia è cambiata (larghezza, tecnica, foto): la storia vecchia non vale più */
+    reset() { E.undo = []; E.redo = []; E.pending = null; E.saved = layers.get(); updateButtons(); },
+    /** Ridisegna i quadratini dei colori (dopo un ricalcolo dello schema) */
+    sync() { if (E.on) renderPalette(); },
+    start(active = 0) {
       E.on = true;
-      E.bg = bg;
-      E.undo = [];
-      E.redo = [];
       E.pending = null;
       E.active = active;
       setTool('pencil');
