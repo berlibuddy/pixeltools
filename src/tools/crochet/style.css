@@ -51,6 +51,20 @@
   .legend-letter { width: 1.2ch; font-family: var(--font-pixel); font-size: 1.35rem; line-height: 1; }
   .legend-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .9rem; }
   .legend-name small { font-size: .72rem; color: var(--muted); }
+  .legend-hex[hidden] { display: none; }
+  /* Il quadratino del colore è un bottone: toccandolo compare il codice (#E0242C).
+     Si vede 24 px, ma si tocca su 44 × 44 px (zona invisibile intorno). */
+  .legend-swatch-btn {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .legend-swatch-btn::after { content: ''; position: absolute; inset: -10px; }
+  .legend-swatch-btn:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
   .legend-count { font-size: .85rem; font-weight: 600; white-space: nowrap; }
   /* Indicatore di difficoltà ("Quanto è difficile?") — bianco e nero come l'area di lavoro */
   .cr-diff {

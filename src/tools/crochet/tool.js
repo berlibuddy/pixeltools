@@ -6,6 +6,7 @@
    - init: collega i comandi (riceve la <section> del tool)
    ============================================================= */
    import { luma, toHex, colorDist, boxSample, paletteFromImage, majorityLabels, simplify, patternStats, importantColors, stylize, keepOutlines } from '../../core/pixel-engine.js';
+import { nameColors } from '../../core/color-names.js';
    import { $, $$, h, clamp } from '../../core/dom.js';
    import { createEditor, recount, paletteEntry } from './editor.js';
    import { formatBytes, baseName, isImage, downloadBlob } from '../../core/files.js';
@@ -289,12 +290,29 @@
      }
 
      const puntiTxt = (n) => `${n} ${n === 1 ? 'punto' : 'punti'}`;
+     // Codice del colore (#E0242C): non sempre visibile, compare toccando il quadratino.
+     // Si ricorda quali codici sono aperti anche quando la legenda si ridisegna.
+     const hexShown = new Set();
      function renderLegend(P) {
-       legendEl.replaceChildren(...P.palette.filter((c) => c.count > 0).map((c) => h('li', { class: 'legend-item' },
-         swatchOf(c.hex),
-         h('span', { class: 'legend-letter' }, c.letter),
-         h('span', { class: 'legend-name' }, c.name, h('small', {}, c.hex)),
-         h('span', { class: 'legend-count' }, puntiTxt(c.count)))));
+       legendEl.replaceChildren(...P.palette.filter((c) => c.count > 0).map((c) => {
+         const open = hexShown.has(c.hex);
+         const code = h('small', { class: 'legend-hex', hidden: !open }, c.hex);
+         const btn = h('button', {
+           type: 'button', class: 'legend-swatch-btn', title: c.hex,
+           'aria-label': `Codice del colore ${c.name}`, 'aria-expanded': String(open),
+         }, swatchOf(c.hex));
+         btn.addEventListener('click', () => {
+           const show = code.hidden;
+           code.hidden = !show;
+           btn.setAttribute('aria-expanded', String(show));
+           if (show) hexShown.add(c.hex); else hexShown.delete(c.hex);
+         });
+         return h('li', { class: 'legend-item' },
+           btn,
+           h('span', { class: 'legend-letter' }, c.letter),
+           h('span', { class: 'legend-name' }, c.name, code),
+           h('span', { class: 'legend-count' }, puntiTxt(c.count)));
+       }));
      }
    
      function renderInfo(P) {
@@ -398,6 +416,7 @@
        for (const [i, hex] of L.ov) if (i < cells.length) cells[i] = colorIndex(pal, hex);
        S.pattern = { ...B, cells, palette: pal };
        recount(S.pattern);
+       if (B.tech !== 'filet') nameColors(pal); // "Marrone chiaro", "Rosso"… (il Filet resta Vuoto / Pieno)
      }
 
      const layers = {
@@ -441,6 +460,7 @@
            for (const [k, v] of L.ov) if (v === old.hex) L.ov.set(k, next.hex);
          }
          P.palette[idx] = { ...next, count: old.count };
+         if (P.tech !== 'filet') nameColors(P.palette);
        },
        addColor(value) {
          const hex = paletteEntry(value, '', '').hex;
