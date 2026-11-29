@@ -137,6 +137,9 @@
   .cr-stage.is-editing #cr-canvas { touch-action: none; cursor: crosshair; }
   .cr-touch-only { display: none; }
   @media (pointer: coarse) { .cr-editbar .cr-touch-only { display: block; } }
+  /* Col dito (telefono, tablet): bottoni dell'editor e della conferma alti almeno 44 px,
+     come chiede il briefing. Sul computer (mouse) restano come prima. */
+  @media (pointer: coarse) { .cr-editbar .btn, .cr-confirm .btn { min-height: 44px; } }
   .cr-editlabel { margin-bottom: -4px; font-size: .875rem; font-weight: 500; }
   /* Annulla · Ripeti · − · + sempre su una riga; sui telefoni stretti solo le frecce */
   .cr-history { display: grid; grid-template-columns: auto auto 44px 44px; justify-content: start; }
