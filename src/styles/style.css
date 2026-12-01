@@ -358,6 +358,52 @@ main.container { padding-bottom: 56px; } /* "main.container" vince su ".containe
 .btn-icon:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
 .btn-danger:hover { background: var(--ink); color: var(--paper); }
 
+/* ---------- Selettore della lingua ----------
+   Si vede un bottone (globo pixel + lingua + freccia); sopra c'è il menu
+   vero del browser, trasparente: al tocco si apre quello del telefono
+   (comodo col dito e letto bene dai lettori di schermo). */
+.badge { margin-left: auto; }   /* badge e lingua insieme, a destra */
+.lang-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;   /* stessa altezza del badge accanto */
+  background: var(--paper);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lang-picker:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lang-picker:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+.lang-globe { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+.lang-current::after {   /* freccia pixel ▾ */
+  content: "";
+  display: inline-block;
+  width: 10px; height: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 33%, 80% 33%, 80% 66%, 60% 66%, 60% 100%, 40% 100%, 40% 66%, 20% 66%, 20% 33%, 0 33%);
+}
+.lang-picker .lang-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+@media (pointer: coarse) { .lang-picker { min-height: 44px; } }   /* comodo col dito */
+@media (max-width: 600px) {
+  .lang-picker { order: 2; margin-left: auto; }   /* sulla riga del logo */
+  .badge { order: 3; margin-left: 0; }            /* sotto, come oggi */
+}
+
 /* ---------- 6. Area di lavoro (workspace) ---------- */
 /* "← Tutti gli strumenti": sopra l'intestazione, fuori dal riquadro */
 .ws-back {

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PixelTools — PDF, Immagini e ZIP nel browser</title>
-  <meta name="description" content="Strumenti per PDF, immagini e archivi ZIP che funzionano al 100% nel tuo browser. Nessun file viene caricato su un server.">
+  <title>PixelTools — PDF, images and ZIP in your browser</title>
+  <meta name="description" data-t-content="app.description" content="Tools for PDFs, images and ZIP archives that run 100% in your browser. No file is ever uploaded to a server.">
 
   <link rel="stylesheet" href="src/styles/style.css">
 
@@ -16,10 +16,16 @@
   <!-- ================= HEADER ================= -->
   <header class="site-header">
     <div class="container header-inner">
-      <a href="#" class="logo" aria-label="PixelTools, torna alla dashboard">
+      <a href="#" class="logo" data-t-aria-label="header.home" aria-label="PixelTools, back to all tools">
         PIXEL<span class="logo-accent">TOOLS</span><span class="logo-cursor" aria-hidden="true"></span>
       </a>
-      <span class="badge">🔒 100% nel browser · zero server</span>
+      <span class="badge" data-t="header.badge">🔒 100% in your browser · zero servers</span>
+      <label class="lang-picker">
+        <svg class="lang-globe" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M5 2h6v1h-6zM3 3h2v1h-2zM7 3h2v1h-2zM11 3h2v1h-2zM2 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM14 7h1v1h-1zM1 8h14v1h-14zM1 9h1v1h-1zM5 9h1v1h-1zM10 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM5 10h1v1h-1zM10 10h1v1h-1zM14 10h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM10 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM13 12h1v1h-1zM3 13h2v1h-2zM7 13h2v1h-2zM11 13h2v1h-2zM5 14h6v1h-6z"/></svg>
+        <span class="sr-only" data-t="lang.label">Language</span>
+        <span class="lang-current" aria-hidden="true"></span>
+        <select class="lang-select"></select>
+      </label>
     </div>
   </header>
 
@@ -31,8 +37,8 @@
     <!-- ================= DASHBOARD ================= -->
     <section id="dashboard" aria-labelledby="dash-title">
       <div class="hero">
-        <h1 id="dash-title">Cosa vuoi fare oggi?</h1>
-        <p>I tuoi file non lasciano mai il computer: tutto viene elaborato qui, nella pagina.</p>
+        <h1 id="dash-title" data-t="dash.title">What do you want to do today?</h1>
+        <p data-t="dash.lead">Your files never leave your device: everything is processed right here, in the page.</p>
       </div>
 
       <!-- Le card dei tool vengono create da src/main.js usando src/tools/registry.js -->
@@ -44,8 +50,8 @@
 
   <footer class="site-footer">
     <div class="container">
-      PixelTools · nessun upload, nessun tracciamento · i file restano sul tuo dispositivo
-      · <a href="#credits">Crediti e licenze</a>
+      <span data-t="footer.text">PixelTools · no uploads, no tracking · your files stay on your device</span>
+      · <a href="#credits" data-t="footer.credits">Credits &amp; licenses</a>
     </div>
   </footer>
 </body>

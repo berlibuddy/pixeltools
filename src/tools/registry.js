@@ -6,9 +6,9 @@
 
    Ogni voce:
      id       → nome della cartella e dell'indirizzo (#merge)
-     name     → titolo della card
-     title    → titolo della scheda del browser ("… — PixelTools")
-     desc     → descrizione della card
+     name     → titolo della card              ┐ testi da src/testi/<lingua>.js
+     title    → titolo della scheda del browser │ con t('tool.<id>.name') ecc.
+     desc     → descrizione della card          ┘ (sempre in en.js E in it.js)
      section  → sezione della dashboard: pdf · images · pixel · files
                 (il nome sulla targhetta della card è in SECTIONS, qui sotto)
      accent   → colore del tool: linguetta e quadratino della card
@@ -18,22 +18,23 @@
      hidden   → (facoltativo) true = niente card nella dashboard: la pagina
                 si apre da un link (es. #crediti nel footer)
    ============================================================= */
+import { t } from '../core/lingua.js';
 
 /* Nome di ogni sezione, come appare sulla targhetta della card
    (servirà anche per le categorie a pillole, più avanti). */
 export const SECTIONS = {
-  pdf: 'PDF',
-  images: 'Immagini',
-  pixel: 'Creatività',
-  files: 'File',
+  pdf: t('section.pdf'),
+  images: t('section.images'),
+  pixel: t('section.pixel'),
+  files: t('section.files'),
 };
 
 export const TOOLS = [
   {
     id: 'merge',
-    name: 'Unisci PDF',
-    title: 'Unisci PDF',
-    desc: "Combina più PDF in un unico file, nell'ordine che preferisci.",
+    name: t('tool.merge.name'),
+    title: t('tool.merge.title'),
+    desc: t('tool.merge.desc'),
     section: 'pdf',
     accent: 'var(--c-merge)',
     icon: `
@@ -44,9 +45,9 @@ export const TOOLS = [
   },
   {
     id: 'sign',
-    name: 'Firma & Annota',
-    title: 'Firma & Annotazioni',
-    desc: 'Disegna la firma, aggiungi data e testo e posizionali sul PDF.',
+    name: t('tool.sign.name'),
+    title: t('tool.sign.title'),
+    desc: t('tool.sign.desc'),
     section: 'pdf',
     accent: 'var(--c-sign)',
     icon: `
@@ -59,9 +60,9 @@ export const TOOLS = [
   },
   {
     id: 'img2pdf',
-    name: 'Immagini in PDF',
-    title: 'Immagini in PDF',
-    desc: 'Trasforma una o più foto JPG/PNG in un documento PDF.',
+    name: t('tool.img2pdf.name'),
+    title: t('tool.img2pdf.title'),
+    desc: t('tool.img2pdf.desc'),
     section: 'pdf',
     accent: 'var(--c-img2pdf)',
     icon: `
@@ -72,9 +73,9 @@ export const TOOLS = [
   },
   {
     id: 'convert',
-    name: 'Converti & Comprimi',
-    title: 'Converti & Comprimi',
-    desc: 'Converti tra JPG, PNG e WebP e riduci il peso delle immagini.',
+    name: t('tool.convert.name'),
+    title: t('tool.convert.title'),
+    desc: t('tool.convert.desc'),
     section: 'images',
     accent: 'var(--c-convert)',
     icon: `
@@ -85,9 +86,9 @@ export const TOOLS = [
   },
   {
     id: 'zip',
-    name: 'Crea ZIP',
-    title: 'Crea ZIP',
-    desc: 'Comprimi file e cartelle in un unico archivio .zip.',
+    name: t('tool.zip.name'),
+    title: t('tool.zip.title'),
+    desc: t('tool.zip.desc'),
     section: 'files',
     accent: 'var(--c-zip)',
     icon: `
@@ -100,9 +101,9 @@ export const TOOLS = [
   },
   {
     id: 'crochet',
-    name: 'Foto in Uncinetto',
-    title: 'Foto in Uncinetto',
-    desc: 'Trasforma una foto in un disegno da realizzare all\'uncinetto: C2C, filet o punto basso.',
+    name: t('tool.crochet.name'),
+    title: t('tool.crochet.title'),
+    desc: t('tool.crochet.desc'),
     section: 'pixel',
     accent: 'var(--c-crochet)',
     icon: `
@@ -116,9 +117,9 @@ export const TOOLS = [
   },
   {
     id: 'pixel',
-    name: 'Foto in Pixel Art',
-    title: 'Foto in Pixel Art',
-    desc: "Palette retrò, dithering e contorno. Ripulisce anche la pixel art fatta con l'AI.",
+    name: t('tool.pixel.name'),
+    title: t('tool.pixel.title'),
+    desc: t('tool.pixel.desc'),
     section: 'pixel',
     accent: 'var(--c-pixel)',
     icon: `
@@ -129,7 +130,7 @@ export const TOOLS = [
   },
   {
     id: 'credits',
-    title: 'Crediti e licenze',
+    title: t('tool.credits.title'),
     hidden: true, // pagina, non un tool: si apre dal link nel footer
     load: () => import('./credits/tool.js'),
   },

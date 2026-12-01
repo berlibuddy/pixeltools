@@ -26,6 +26,7 @@
    'use strict';
 
    import { $, $$, h } from './core/dom.js';
+   import { t, translate, lang, LANGUAGES, setLang } from './core/lingua.js';
    import { TOOLS, SECTIONS } from './tools/registry.js';
 
    /* =============================================================
@@ -91,6 +92,7 @@
      const header = ws.querySelector('.ws-header');
      const back = header.querySelector('.ws-back');
      const folder = h('div', { class: 'ws-folder' });
+     back.textContent = t('ws.back');
      back.prepend(pixelSvg('back-arrow', BACK_ARROW));
      header.before(back, folder);
      folder.append(header);
@@ -124,7 +126,7 @@
        } catch (err) {
          console.error(err);
          const banner = $('#lib-warning');
-         banner.textContent = '⚠ Non riesco ad aprire questo strumento. Controlla la connessione e ricarica la pagina.';
+         banner.textContent = t('ws.loadError');
          banner.hidden = false;
          active = null; // resta sulla dashboard
        }
@@ -133,7 +135,7 @@
    
      $('#dashboard').hidden = Boolean(active);
      $$('.workspace').forEach((ws) => { ws.hidden = ws.dataset.tool !== active; });
-     document.title = active ? `${TOOL_BY_ID[active].title} — PixelTools` : 'PixelTools — PDF, Immagini e ZIP nel browser';
+     document.title = active ? `${TOOL_BY_ID[active].title} — PixelTools` : t('app.title');
      window.scrollTo(0, 0);
    
      if (active) {
@@ -149,7 +151,18 @@
    window.addEventListener('dragover', (e) => e.preventDefault());
    window.addEventListener('drop', (e) => e.preventDefault());
    
+   /** Menu della lingua (in alto a destra): una voce per lingua, scritta nella sua lingua */
+   function setupLanguagePicker() {
+     const select = $('.lang-select');
+     select.append(...Object.entries(LANGUAGES).map(([code, name]) => h('option', { value: code }, name)));
+     select.value = lang;
+     $('.lang-current').textContent = lang.toUpperCase(); // sul bottone si vede solo il codice: EN, IT
+     select.addEventListener('change', () => setLang(select.value));
+   }
+
    // Con "defer" il DOM è già pronto quando questo script viene eseguito
+   translate();
+   setupLanguagePicker();
    renderDashboard();
    window.addEventListener('hashchange', route);
    route();
