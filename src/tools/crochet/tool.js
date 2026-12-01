@@ -16,6 +16,11 @@ import { nameColors } from '../../core/color-names.js';
    import { CONFIG } from '../../core/config.js';
    import './style.css';
    import view from './view.html?raw';
+   import { t, addTexts, formatNumber } from '../../core/lingua.js';
+   import en from './testi/en.js';
+   import it from './testi/it.js';
+
+   addTexts({ en, it }); // i testi del tool: arrivano insieme al tool, prima della sua pagina
    
    export { view };
    
@@ -82,18 +87,21 @@ import { nameColors } from '../../core/color-names.js';
      const blankH = $('#cr-blank-h');
    
      const TECH = {
-       c2c: { label: 'C2C / Tapestry', hint: 'Ogni quadretto è un blocco (C2C) o un punto (tapestry). Le lettere indicano il colore.' },
-       filet: { label: 'Filet', hint: 'Nero = quadretto pieno, bianco = quadretto vuoto. Con la soglia scegli cosa diventa pieno.' },
-       sc: { label: 'Punto basso', hint: 'Il punto basso è più largo che alto: lo schema ha più righe, così il lavoro finito non esce schiacciato.' },
+       c2c: { label: t('crochet.tech.c2c'), hint: t('crochet.tech.c2c.hint') },
+       filet: { label: t('crochet.tech.filet'), hint: t('crochet.tech.filet.hint') },
+       sc: { label: t('crochet.tech.sc'), hint: t('crochet.tech.sc.hint') },
      };
      const LETTERS = 'ABCDEFGHIJKLMNOP'; // una lettera per colore (max 16)
-     const SIMPLIFY_NAMES = ['nessuna', 'poco', 'medio', 'tanto'];
-     const STYLIZE_NAMES = ['nessuna', 'leggera', 'media', 'forte'];
+     const SIMPLIFY_NAMES = [0, 1, 2, 3].map((k) => t(k ? `crochet.simplify.${k}` : 'crochet.level.0'));
+     const STYLIZE_NAMES = [0, 1, 2, 3].map((k) => t(k ? `crochet.stylize.${k}` : 'crochet.level.0'));
+     const OPEN = t('crochet.filet.open');   // nomi dei due colori del Filet
+     const FILLED = t('crochet.filet.filled');
+     const colorN = (n) => t('crochet.colorN', { n });
      /* Stili: ognuno imposta colori, stilizza e semplifica (provati su disegni e foto il 18/11) */
      const STYLES = {
-       sagoma: { colors: 2, stylize: 3, simplify: 3, hint: 'Due colori: la forma pulita del soggetto. Funziona quando il soggetto si stacca bene dallo sfondo.' },
-       semplice: { colors: 4, stylize: 2, simplify: 3, hint: 'Macchie grandi e pochi colori: il più facile da lavorare.' },
-       dettagliato: { colors: 6, stylize: 1, simplify: 1, hint: 'Più colori e più dettagli, ma più cambi di colore.' },
+       sagoma: { colors: 2, stylize: 3, simplify: 3, hint: t('crochet.style.sagoma.hint') },
+       semplice: { colors: 4, stylize: 2, simplify: 3, hint: t('crochet.style.semplice.hint') },
+       dettagliato: { colors: 6, stylize: 1, simplify: 1, hint: t('crochet.style.dettagliato.hint') },
      };
      const MAX_ROWS = 400;
    
@@ -145,13 +153,13 @@ import { nameColors } from '../../core/color-names.js';
    
        if (S.tech === 'filet') {
          const px = boxSample(S.srcData, W, H).rgb;
-         const t = Number(threshIn.value);
+         const thr = Number(threshIn.value);
          labels = new Uint8Array(n);
          for (let i = 0; i < n; i++) {
-           const dark = luma(px[i * 3], px[i * 3 + 1], px[i * 3 + 2]) < t;
+           const dark = luma(px[i * 3], px[i * 3 + 1], px[i * 3 + 2]) < thr;
            labels[i] = dark !== invertIn.checked ? 1 : 0; // 1 = pieno
          }
-         colors = [{ rgb: [255, 255, 255], name: 'Vuoto' }, { rgb: [17, 17, 17], name: 'Pieno' }];
+         colors = [{ rgb: [255, 255, 255], name: OPEN }, { rgb: [17, 17, 17], name: FILLED }];
        } else {
          // Colori presi dalla foto vera; ogni punto prende il colore "a maggioranza"
          // della sua cella; poi la pulizia toglie i punti sparsi (cursore Semplifica)
@@ -181,7 +189,7 @@ import { nameColors } from '../../core/color-names.js';
            hex: toHex(r, g, b),
            count: counts[j],
            letter: LETTERS[idx],
-           name: colors[j].name || `Colore ${idx + 1}`,
+           name: colors[j].name || colorN(idx + 1),
            ink: luma(r, g, b) > 140 ? '#111111' : '#ffffff', // lettera leggibile sul colore
          };
        });
@@ -289,7 +297,8 @@ import { nameColors } from '../../core/color-names.js';
        return el;
      }
 
-     const puntiTxt = (n) => `${n} ${n === 1 ? 'punto' : 'punti'}`;
+     const puntiTxt = (n) => t('crochet.stitches', { n });
+     const colorsTxt = (n) => t('crochet.colorsN', { n });
      // Codice del colore (#E0242C): non sempre visibile, compare toccando il quadratino.
      // Si ricorda quali codici sono aperti anche quando la legenda si ridisegna.
      const hexShown = new Set();
@@ -299,7 +308,7 @@ import { nameColors } from '../../core/color-names.js';
          const code = h('small', { class: 'legend-hex', hidden: !open }, c.hex);
          const btn = h('button', {
            type: 'button', class: 'legend-swatch-btn', title: c.hex,
-           'aria-label': `Codice del colore ${c.name}`, 'aria-expanded': String(open),
+           'aria-label': t('crochet.legend.code', { name: c.name }), 'aria-expanded': String(open),
          }, swatchOf(c.hex));
          btn.addEventListener('click', () => {
            const show = code.hidden;
@@ -316,10 +325,10 @@ import { nameColors } from '../../core/color-names.js';
      }
    
      function renderInfo(P) {
-       let txt = `${P.W} × ${P.H} punti · ${P.palette.filter((c) => c.count > 0).length} colori · ${P.W * P.H} punti totali`;
+       let txt = t('crochet.info', { w: P.W, h: P.H, colors: colorsTxt(P.palette.filter((c) => c.count > 0).length), total: P.W * P.H });
        if (P.tech === 'sc') {
          const g = gauge();
-         txt += ` · circa ${Math.round((P.W * 10) / g.st)} × ${Math.round((P.H * 10) / g.rows)} cm`;
+         txt += t('crochet.info.cm', { w: Math.round((P.W * 10) / g.st), h: Math.round((P.H * 10) / g.rows) });
        }
        info.textContent = txt;
      }
@@ -329,20 +338,20 @@ import { nameColors } from '../../core/color-names.js';
         foto vere (gatto, astronauta, caffè) = difficile.
         - cambi di colore per riga, in proporzione alla larghezza: ≤ 8% facile, ≤ 15% media
         - tapestry (punto basso): righe con più di 2 colori ≤ 10% facile, ≤ 35% media */
-     const VERDICTS = ['Facile', 'Media', 'Difficile'];
-     const num = (v) => v.toLocaleString('it-IT', { maximumFractionDigits: 1 });
+     const VERDICTS = [0, 1, 2].map((k) => t(`crochet.diff.${k}`));
+     const num = (v) => formatNumber(v, { maximumFractionDigits: 1 });
      function renderDifficulty(P) {
        if (P.tech === 'filet') { diffBox.hidden = true; return; }
        const st = patternStats(P.cells, P.W, P.H);
        const share = st.changesAvg / P.W;
        let level = share <= 0.08 ? 0 : share <= 0.15 ? 1 : 2;
-       const rows = [['Cambi di colore per riga', `in media ${num(st.changesAvg)} · al massimo ${st.changesMax}`]];
+       const rows = [[t('crochet.diff.changes'), t('crochet.diff.changes.value', { avg: num(st.changesAvg), max: st.changesMax })]];
        if (P.tech === 'sc') {
          const over = st.rowsOver2 / P.H;
          level = Math.max(level, over <= 0.10 ? 0 : over <= 0.35 ? 1 : 2);
-         rows.push(['Colori al massimo in una riga', st.colorsRowMax > 2 ? `${st.colorsRowMax} (meglio 2) · in ${st.rowsOver2} righe su ${P.H}` : String(st.colorsRowMax)]);
+         rows.push([t('crochet.diff.rowColors'), st.colorsRowMax > 2 ? t('crochet.diff.rowColors.value', { n: st.colorsRowMax, rows: st.rowsOver2, total: P.H }) : String(st.colorsRowMax)]);
        } else {
-         rows.push(['Bobine (zone di colore)', String(st.zones)]);
+         rows.push([t('crochet.diff.bobbins'), String(st.zones)]);
        }
        diffVerdict.textContent = VERDICTS[level];
        diffVerdict.dataset.level = String(level);
@@ -356,8 +365,8 @@ import { nameColors } from '../../core/color-names.js';
        const showColors = level < 2 && imp > chosen && !sagoma && !S.blank;
        diffColors.hidden = !showColors;
        if (showColors) {
-         diffColorsText.textContent = `Questa foto ha ${imp} colori importanti: con ${chosen} alcuni finiscono insieme.`;
-         diffColorsBtn.textContent = `Usa ${imp} colori`;
+         diffColorsText.textContent = t('crochet.diff.important', { imp, chosen });
+         diffColorsBtn.textContent = t('crochet.diff.useColors', { n: imp });
          diffColorsBtn.dataset.colors = String(imp);
        }
        diffBox.hidden = false;
@@ -397,7 +406,7 @@ import { nameColors } from '../../core/color-names.js';
        pal.forEach((c, j) => { if (dist(c, want) < dist(pal[best], want)) best = j; });
        if (pal.length && dist(pal[best], want) < SAME_COLOR) return best;
        if (pal.length >= LETTERS.length) return best;
-       pal.push(paletteEntry(hex, freeLetter(pal), `Colore ${pal.length + 1}`));
+       pal.push(paletteEntry(hex, freeLetter(pal), colorN(pal.length + 1)));
        return pal.length - 1;
      }
 
@@ -471,7 +480,7 @@ import { nameColors } from '../../core/color-names.js';
        /** Sfondo per la Gomma: nel Filet "Vuoto", altrimenti il colore più usato della base */
        bg() {
          const pal = S.base?.palette ?? [];
-         return S.base?.tech === 'filet' ? Math.max(0, pal.findIndex((c) => c.name === 'Vuoto')) : 0;
+         return S.base?.tech === 'filet' ? Math.max(0, pal.findIndex((c) => c.name === OPEN)) : 0;
        },
      };
 
@@ -479,12 +488,12 @@ import { nameColors } from '../../core/color-names.js';
      function renderLayersInfo() {
        const n = L.ov.size, rc = L.rc.length, ex = L.ex.length;
        resetBtn.disabled = !hasLayers();
-       if (!hasLayers()) { editHint.textContent = 'Correggi i quadretti col mouse o col dito.'; return; }
+       if (!hasLayers()) { editHint.textContent = t('crochet.edit.hint'); return; }
        const parts = [];
-       if (n) parts.push(`${n} ${n === 1 ? 'quadretto ritoccato' : 'quadretti ritoccati'}`);
-       if (rc) parts.push(`${rc} ${rc === 1 ? 'colore cambiato' : 'colori cambiati'}`);
-       if (ex) parts.push(`${ex} ${ex === 1 ? 'colore nuovo' : 'colori nuovi'}`);
-       editHint.textContent = `${parts.join(' · ')}: restano anche se cambi stile o colori.`;
+       if (n) parts.push(t('crochet.edits.cells', { n }));
+       if (rc) parts.push(t('crochet.edits.changed', { n: rc }));
+       if (ex) parts.push(t('crochet.edits.new', { n: ex }));
+       editHint.textContent = t('crochet.edits.keep', { list: parts.join(' · ') });
      }
 
      /** Ricalcola tutto (chiamata quando cambia un'opzione): base dalla foto + ritocchi sopra */
@@ -507,7 +516,7 @@ import { nameColors } from '../../core/color-names.js';
        pngBtn.disabled = false;
        pdfBtn.disabled = false;
        editStart.hidden = editor.on;
-       if (size?.capped) setStatus(status, `⚠ Altezza limitata a ${MAX_ROWS} righe: riduci la larghezza.`, 'warn');
+       if (size?.capped) setStatus(status, t('crochet.status.capped', { max: MAX_ROWS }), 'warn');
      }
      /** Un cambio di impostazioni finito (cursore lasciato, stile scelto) entra nella storia */
      const commitSettings = () => { clearTimeout(timer); regenerate(); editor.commit(); };
@@ -539,20 +548,20 @@ import { nameColors } from '../../core/color-names.js';
      const schedule = () => { clearTimeout(timer); timer = setTimeout(regenerate, 120); };
    
      /* ---------- 9c. Controlli ---------- */
-     function setTech(t) {
-       S.tech = t;
-       S.grid.tech = t;
-       $$('input[name="cr-tech"]', ws).forEach((r) => { r.checked = r.value === t; });
+     function setTech(tech) {
+       S.tech = tech;
+       S.grid.tech = tech;
+       $$('input[name="cr-tech"]', ws).forEach((r) => { r.checked = r.value === tech; });
        $$('.tech-panel', ws).forEach((panel) => {
-         panel.hidden = !panel.dataset.show.split(' ').includes(t);
+         panel.hidden = !panel.dataset.show.split(' ').includes(tech);
        });
-       techHint.textContent = TECH[t].hint;
+       techHint.textContent = TECH[tech].hint;
      }
      $$('input[name="cr-tech"]', ws).forEach((radio) => {
        radio.addEventListener('change', () => {
-         const t = radio.value;
-         gridChange('tech', 'Cambiando la tecnica i ritocchi si perdono.', $('.choice-list', ws), () => {
-           setTech(t);
+         const tech = radio.value;
+         gridChange('tech', t('crochet.confirm.tech'), $('.choice-list', ws), () => {
+           setTech(tech);
            if (S.blank) { makeBlank(S.base.W, S.base.H); return; }
            regenerate();
          }, () => setTech(S.tech));
@@ -577,7 +586,7 @@ import { nameColors } from '../../core/color-names.js';
        let found = null;
        for (const [id, p] of Object.entries(STYLES)) if (p.colors === v.colors && p.stylize === v.stylize && p.simplify === v.simplify) found = id;
        ws.querySelectorAll('input[name="cr-style"]').forEach((r) => { r.checked = r.value === found; });
-       styleHint.textContent = found ? STYLES[found].hint : 'Impostazioni scelte da te con i cursori qui sotto.';
+       styleHint.textContent = found ? STYLES[found].hint : t('crochet.style.custom.hint');
      }
      ws.querySelectorAll('input[name="cr-style"]').forEach((r) => r.addEventListener('change', () => {
        const p = STYLES[r.value];
@@ -595,7 +604,7 @@ import { nameColors } from '../../core/color-names.js';
      widthIn.addEventListener('input', () => {
        const W = clamp(Math.round(Number(widthIn.value) || 40), 10, 200);
        if (W === S.grid.W || S.blank) return;
-       gridChange('width', 'Cambiando la larghezza i ritocchi si perdono.', widthIn.closest('.field-row'),
+       gridChange('width', t('crochet.confirm.width'), widthIn.closest('.field-row'),
          () => { S.grid.W = W; schedule(); }, () => { widthIn.value = S.grid.W; });
      });
      [gaugeSt, gaugeRows].forEach((el) => el.addEventListener('input', () => {
@@ -603,7 +612,7 @@ import { nameColors } from '../../core/color-names.js';
        if (g.st === S.grid.st && g.rows === S.grid.rows) return;
        const apply = () => { Object.assign(S.grid, g); schedule(); };
        if (S.tech !== 'sc' || S.blank) { apply(); return; } // fuori dal punto basso il campione non cambia la griglia
-       gridChange('gauge', 'Cambiando il campione i ritocchi si perdono.', gaugeSt.closest('.field-row'), apply,
+       gridChange('gauge', t('crochet.confirm.gauge'), gaugeSt.closest('.field-row'), apply,
          () => { gaugeSt.value = S.grid.st; gaugeRows.value = S.grid.rows; });
      }));
      symbolsIn.addEventListener('change', renderPreview);
@@ -611,12 +620,12 @@ import { nameColors } from '../../core/color-names.js';
      /* ---------- 9d. Caricamento foto ---------- */
      setupDropzone($('#cr-dropzone'), (files) => {
        const file = files.find(isImage);
-       if (!file) { setStatus(status, '✖ Seleziona un\'immagine (JPG, PNG, WebP…).', 'error'); return; }
-       gridChange('photo', 'Con una foto nuova i ritocchi si perdono.', $('#cr-dropzone'), () => loadPhoto(file), () => {});
+       if (!file) { setStatus(status, t('crochet.status.notImage'), 'error'); return; }
+       gridChange('photo', t('crochet.confirm.photo'), $('#cr-dropzone'), () => loadPhoto(file), () => {});
      });
      async function loadPhoto(file) {
        try {
-         setStatus(status, 'Leggo la foto…');
+         setStatus(status, t('crochet.status.reading'));
          // max 800 px: più che sufficiente per uno schema da 200 punti, e veloce
          const c = await fileToCanvas(file, { maxSide: 800, background: '#ffffff' });
          S.srcData = c.getContext('2d').getImageData(0, 0, c.width, c.height);
@@ -630,7 +639,7 @@ import { nameColors } from '../../core/color-names.js';
          fileLabel.hidden = false;
          stageEmpty.hidden = true;
          canvas.hidden = false;
-         setStatus(status, '✔ Schema pronto. Cambia larghezza e colori: l\'anteprima si aggiorna da sola.', 'success');
+         setStatus(status, t('crochet.status.ready'), 'success');
          regenerate();
          editor.reset();
        } catch (err) {
@@ -698,8 +707,8 @@ import { nameColors } from '../../core/color-names.js';
      });
      function makeBlank(W, H) {
        const palette = S.tech === 'filet'
-         ? [paletteEntry('#FFFFFF', 'A', 'Vuoto'), paletteEntry('#111111', 'B', 'Pieno')]
-         : [paletteEntry('#F7F3EA', 'A', 'Colore 1'), paletteEntry('#1F2347', 'B', 'Colore 2')];
+         ? [paletteEntry('#FFFFFF', 'A', OPEN), paletteEntry('#111111', 'B', FILLED)]
+         : [paletteEntry('#F7F3EA', 'A', colorN(1)), paletteEntry('#1F2347', 'B', colorN(2))];
        S.base = { W, H, ratio: stitchRatio(), cells: new Uint8Array(W * H), palette, tech: S.tech };
        S.baseKey = '';
        S.blank = true;
@@ -712,11 +721,11 @@ import { nameColors } from '../../core/color-names.js';
        const H = clamp(Math.round(Number(blankH.value) || 30), 5, 200);
        blankW.value = W;
        blankH.value = H;
-       gridChange('blank', 'Con un foglio nuovo i ritocchi si perdono.', blankBox, () => {
+       gridChange('blank', t('crochet.confirm.blank'), blankBox, () => {
          makeBlank(W, H);
          blankBox.hidden = true;
          blankOpen.setAttribute('aria-expanded', 'false');
-         setStatus(status, '✔ Foglio pronto: scegli un colore e disegna.', 'success');
+         setStatus(status, t('crochet.status.blank'), 'success');
          if (!editor.on) openEditor();
        }, () => {});
      });
@@ -724,7 +733,7 @@ import { nameColors } from '../../core/color-names.js';
      /* ---------- 9f. Esportazione ---------- */
      /** Celle grandi per la stampa, senza superare ~4000 px */
      const exportCell = (P) => clamp(Math.floor(4000 / Math.max(P.W, P.H * P.ratio)), 8, 24);
-     const fileStem = () => `${S.blank ? 'foglio' : baseName(S.fileName) || 'foto'}_schema-uncinetto`;
+     const fileStem = () => `${S.blank ? t('crochet.file.blank') : baseName(S.fileName) || t('crochet.file.photo')}_${t('crochet.file.suffix')}`;
    
      pngBtn.addEventListener('click', () => runTask(pngBtn, status, async () => {
        const out = document.createElement('canvas');
@@ -732,7 +741,7 @@ import { nameColors } from '../../core/color-names.js';
        const blob = await canvasToBlob(out, 'image/png');
        out.width = out.height = 0;
        downloadBlob(blob, `${fileStem()}.png`);
-       setStatus(status, `✔ PNG scaricato (${formatBytes(blob.size)}).`, 'success');
+       setStatus(status, t('crochet.status.png', { size: formatBytes(blob.size) }), 'success');
      }));
    
      pdfBtn.addEventListener('click', () => runTask(pdfBtn, status, async () => {
@@ -746,8 +755,8 @@ import { nameColors } from '../../core/color-names.js';
    
        // Pagina 1: lo schema (sempre con le lettere, utili in stampa)
        let page = pdf.addPage([pw, ph]);
-       page.drawText('Schema uncinetto', { x: m, y: ph - m - 18, size: 20, font: bold, color: black });
-       page.drawText(`${TECH[P.tech].label}  -  ${P.W} x ${P.H} punti  -  ${P.palette.filter((c) => c.count > 0).length} colori`,
+       page.drawText(t('crochet.pdf.title'), { x: m, y: ph - m - 18, size: 20, font: bold, color: black });
+       page.drawText(t('crochet.pdf.sub', { tech: TECH[P.tech].label, w: P.W, h: P.H, colors: colorsTxt(P.palette.filter((c) => c.count > 0).length) }),
          { x: m, y: ph - m - 36, size: 10, font, color: black });
        const img = document.createElement('canvas');
        drawPattern(img, P, { cell: exportCell(P), symbols: true });
@@ -760,7 +769,7 @@ import { nameColors } from '../../core/color-names.js';
        // Pagina 2: legenda filati
        page = pdf.addPage([pw, ph]);
        let y = ph - m - 18;
-       page.drawText('Legenda filati', { x: m, y, size: 18, font: bold, color: black });
+       page.drawText(t('crochet.legend'), { x: m, y, size: 18, font: bold, color: black });
        y -= 36;
        for (const c of P.palette.filter((col) => col.count > 0)) {
          if (y < m + 40) { page = pdf.addPage([pw, ph]); y = ph - m - 18; }
@@ -786,14 +795,14 @@ import { nameColors } from '../../core/color-names.js';
          return lines;
        };
        const notes = [
-         'Le righe si contano dal basso (riga 1). Linee grigie ogni 5 punti, linee nere ogni 10.',
+         t('crochet.grid.hint'),
          TECH[P.tech].hint,
        ];
        if (P.tech === 'sc') {
          const g = gauge();
-         notes.push(`Campione: ${g.st} punti x ${g.rows} righe in 10 cm. Misura finale circa ${Math.round((P.W * 10) / g.st)} x ${Math.round((P.H * 10) / g.rows)} cm.`);
+         notes.push(t('crochet.pdf.gauge', { st: g.st, rows: g.rows, w: Math.round((P.W * 10) / g.st), h: Math.round((P.H * 10) / g.rows) }));
        }
-       notes.push('Creato con PixelTools - tutto nel browser, nessun upload.');
+       notes.push(t('crochet.pdf.made'));
        y -= 12;
        for (const note of notes) {
          for (const line of wrap(note, 9, pw - 2 * m)) {
@@ -806,7 +815,7 @@ import { nameColors } from '../../core/color-names.js';
    
        const bytes = await pdf.save();
        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${fileStem()}.pdf`);
-       setStatus(status, `✔ PDF scaricato: schema + legenda (${formatBytes(bytes.length)}).`, 'success');
+       setStatus(status, t('crochet.status.pdf', { size: formatBytes(bytes.length) }), 'success');
      }));
    
      /* ---------- 9g. Ridimensionamento e visibilità ---------- */

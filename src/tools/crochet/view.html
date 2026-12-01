@@ -1,10 +1,12 @@
-<!-- PixelTools — src/tools/crochet/view.html · TOOL 6: FOTO IN UNCINETTO -->
+<!-- PixelTools — src/tools/crochet/view.html · TOOL 6: FOTO IN UNCINETTO
+     I testi arrivano da testi/en.js e testi/it.js (data-t="chiave"): quelli scritti qui
+     sono solo l'inglese di partenza. -->
 <section class="workspace" id="tool-crochet" data-tool="crochet" hidden>
     <header class="ws-header">
-      <a class="btn btn-small ws-back" href="#">Tutti gli strumenti</a>
+      <a class="btn btn-small ws-back" href="#">All tools</a>
       <div>
-        <h2 tabindex="-1">Foto in Uncinetto</h2>
-        <p>Trasforma una foto in un disegno da realizzare davvero all'uncinetto: scegli quanto semplice, poi ritocca a mano o disegna da zero.</p>
+        <h2 tabindex="-1" data-t="tool.crochet.name">Photo to Crochet</h2>
+        <p data-t="crochet.subtitle">Turn a photo into a design you can really crochet: choose how simple it should be, then edit it by hand or draw from scratch.</p>
       </div>
     </header>
 
@@ -15,44 +17,44 @@
         <div class="cr-confirm" id="cr-confirm" role="alert" hidden>
           <p id="cr-confirm-text"></p>
           <div class="cr-confirm-btns">
-            <button class="btn btn-small btn-primary" type="button" id="cr-confirm-yes">Cambia lo stesso</button>
-            <button class="btn btn-small" type="button" id="cr-confirm-no">Lascia com'era</button>
+            <button class="btn btn-small btn-primary" type="button" id="cr-confirm-yes" data-t="crochet.confirm.yes">Change anyway</button>
+            <button class="btn btn-small" type="button" id="cr-confirm-no" data-t="crochet.confirm.no">Keep it as it was</button>
           </div>
         </div>
-        <h3 class="step-title"><span class="step-num">1</span> La tua foto</h3>
+        <h3 class="step-title"><span class="step-num">1</span> <span data-t="crochet.step.photo">Your photo</span></h3>
         <label class="dropzone dropzone-compact" id="cr-dropzone">
           <input type="file" accept="image/*" class="sr-only">
-          <strong>Trascina o clicca</strong>
-          <span>una foto JPG, PNG o WebP</span>
+          <strong data-t="crochet.drop.title">Drag or click</strong>
+          <span data-t="crochet.drop.text">a JPG, PNG or WebP photo</span>
         </label>
         <p class="file-pill" id="cr-filename" hidden></p>
-        <p class="hint">Non è una copia fedele della foto: è uno schema pensato per essere lavorato, con pochi colori e forme chiare.</p>
-        <button class="btn btn-small cr-blank-open" type="button" id="cr-blank-open" aria-expanded="false" aria-controls="cr-blank">oppure disegna su un foglio vuoto</button>
+        <p class="hint" data-t="crochet.photo.hint">It isn’t a faithful copy of the photo: it’s a chart made to be crocheted, with few colors and clear shapes.</p>
+        <button class="btn btn-small cr-blank-open" type="button" id="cr-blank-open" aria-expanded="false" aria-controls="cr-blank" data-t="crochet.blank.open">or draw on a blank grid</button>
         <div class="cr-blank" id="cr-blank" hidden>
           <div class="field-row">
-            <label class="field">Larghezza (punti)
+            <label class="field"><span data-t="crochet.field.width">Width (stitches)</span>
               <input type="number" id="cr-blank-w" min="5" max="200" step="1" value="30">
             </label>
-            <label class="field">Altezza (righe)
+            <label class="field"><span data-t="crochet.field.height">Height (rows)</span>
               <input type="number" id="cr-blank-h" min="5" max="200" step="1" value="30">
             </label>
           </div>
-          <button class="btn btn-primary" type="button" id="cr-blank-create">Crea il foglio</button>
+          <button class="btn btn-primary" type="button" id="cr-blank-create" data-t="crochet.blank.create">Create the grid</button>
         </div>
 
-        <h3 class="step-title"><span class="step-num">2</span> Tecnica</h3>
-        <div class="choice-list" role="radiogroup" aria-label="Tecnica">
-          <label><input type="radio" name="cr-tech" value="c2c" checked><span><strong>C2C / Tapestry</strong><small>Schema a colori, quadretti</small></span></label>
-          <label><input type="radio" name="cr-tech" value="filet"><span><strong>Filet</strong><small>Solo pieno / vuoto</small></span></label>
-          <label><input type="radio" name="cr-tech" value="sc"><span><strong>Punto basso</strong><small>Corregge la proporzione del punto</small></span></label>
+        <h3 class="step-title"><span class="step-num">2</span> <span data-t="crochet.step.tech">Technique</span></h3>
+        <div class="choice-list" role="radiogroup" aria-label="Technique" data-t-aria-label="crochet.step.tech">
+          <label><input type="radio" name="cr-tech" value="c2c" checked><span><strong data-t="crochet.tech.c2c">C2C / Tapestry</strong><small data-t="crochet.tech.c2c.small">Color chart, squares</small></span></label>
+          <label><input type="radio" name="cr-tech" value="filet"><span><strong data-t="crochet.tech.filet">Filet</strong><small data-t="crochet.tech.filet.small">Filled / open only</small></span></label>
+          <label><input type="radio" name="cr-tech" value="sc"><span><strong data-t="crochet.tech.sc">Single crochet</strong><small data-t="crochet.tech.sc.small">Corrects the stitch proportions</small></span></label>
         </div>
 
-        <h3 class="step-title"><span class="step-num">3</span> Dimensione e colori</h3>
+        <h3 class="step-title"><span class="step-num">3</span> <span data-t="crochet.step.size">Size and colors</span></h3>
         <div class="field-row">
-          <label class="field">Larghezza (punti)
+          <label class="field"><span data-t="crochet.field.width">Width (stitches)</span>
             <input type="number" id="cr-width" min="10" max="200" step="1" value="40">
           </label>
-          <div class="field">Altezza (righe)
+          <div class="field"><span data-t="crochet.field.height">Height (rows)</span>
             <output id="cr-rows" class="readout">—</output>
           </div>
         </div>
@@ -60,53 +62,53 @@
         <!-- C2C e punto basso: stile, numero di colori, pulizia -->
         <div class="tech-panel" data-show="c2c sc">
           <div class="field">
-            <span id="cr-style-label">Stile</span>
+            <span id="cr-style-label" data-t="crochet.style">Style</span>
             <div class="segmented" role="radiogroup" aria-labelledby="cr-style-label">
-              <label><input type="radio" name="cr-style" value="sagoma"><span>Sagoma</span></label>
-              <label><input type="radio" name="cr-style" value="semplice" checked><span>Semplice</span></label>
-              <label><input type="radio" name="cr-style" value="dettagliato"><span>Dettagliato</span></label>
+              <label><input type="radio" name="cr-style" value="sagoma"><span data-t="crochet.style.sagoma">Silhouette</span></label>
+              <label><input type="radio" name="cr-style" value="semplice" checked><span data-t="crochet.style.semplice">Simple</span></label>
+              <label><input type="radio" name="cr-style" value="dettagliato"><span data-t="crochet.style.dettagliato">Detailed</span></label>
             </div>
           </div>
-          <p class="hint" id="cr-style-hint">Macchie grandi e pochi colori: il più facile da lavorare.</p>
-          <label class="field">Numero di colori: <output id="cr-colors-out">4</output>
+          <p class="hint" id="cr-style-hint" data-t="crochet.style.semplice.hint">Big patches and few colors: the easiest to crochet.</p>
+          <label class="field"><span data-t="crochet.colors">Number of colors:</span> <output id="cr-colors-out">4</output>
             <input type="range" id="cr-colors" min="2" max="16" value="4">
           </label>
-          <label class="field">Stilizza: <output id="cr-stylize-out">media</output>
-            <input type="range" id="cr-stylize" min="0" max="3" step="1" value="2" aria-valuetext="media">
+          <label class="field"><span data-t="crochet.stylize">Stylize:</span> <output id="cr-stylize-out" data-t="crochet.stylize.2">medium</output>
+            <input type="range" id="cr-stylize" min="0" max="3" step="1" value="2" aria-valuetext="medium" data-t-aria-valuetext="crochet.stylize.2">
           </label>
-          <label class="field">Semplifica: <output id="cr-simplify-out">tanto</output>
-            <input type="range" id="cr-simplify" min="0" max="3" step="1" value="3" aria-valuetext="tanto">
+          <label class="field"><span data-t="crochet.simplify">Simplify:</span> <output id="cr-simplify-out" data-t="crochet.simplify.3">a lot</output>
+            <input type="range" id="cr-simplify" min="0" max="3" step="1" value="3" aria-valuetext="a lot" data-t-aria-valuetext="crochet.simplify.3">
           </label>
-          <p class="hint">Stilizza: la foto diventa a macchie, i contorni scuri restano. Semplifica: toglie i punti rimasti da soli e i gruppetti piccoli.</p>
+          <p class="hint" data-t="crochet.sliders.hint">Stylize: the photo turns into patches, dark outlines stay. Simplify: removes lone stitches and small groups.</p>
         </div>
 
         <!-- Filet: soglia chiaro/scuro -->
         <div class="tech-panel" data-show="filet" hidden>
-          <label class="field">Soglia chiaro/scuro: <output id="cr-threshold-out">128</output>
+          <label class="field"><span data-t="crochet.threshold">Light/dark threshold:</span> <output id="cr-threshold-out">128</output>
             <input type="range" id="cr-threshold" min="10" max="245" value="128">
           </label>
-          <label class="checkbox"><input type="checkbox" id="cr-invert"> Inverti pieno e vuoto</label>
+          <label class="checkbox"><input type="checkbox" id="cr-invert"> <span data-t="crochet.invert">Swap filled and open</span></label>
         </div>
 
         <!-- Punto basso: campione (gauge) -->
         <div class="tech-panel" data-show="sc" hidden>
-          <p class="hint">Il tuo campione: quanti punti e quante righe entrano in 10 cm. Serve a non far uscire il lavoro schiacciato.</p>
+          <p class="hint" data-t="crochet.gauge.hint">Your gauge: how many stitches and rows fit in 10 cm (4 in). It keeps the finished piece from looking squashed.</p>
           <div class="field-row">
-            <label class="field">Punti in 10 cm
+            <label class="field"><span data-t="crochet.gauge.st">Stitches in 10 cm</span>
               <input type="number" id="cr-gauge-st" min="1" max="100" value="20">
             </label>
-            <label class="field">Righe in 10 cm
+            <label class="field"><span data-t="crochet.gauge.rows">Rows in 10 cm</span>
               <input type="number" id="cr-gauge-rows" min="1" max="100" value="24">
             </label>
           </div>
         </div>
 
-        <label class="checkbox"><input type="checkbox" id="cr-symbols" checked> Mostra le lettere dei colori sulla griglia</label>
+        <label class="checkbox"><input type="checkbox" id="cr-symbols" checked> <span data-t="crochet.symbols">Show color letters on the grid</span></label>
         <p class="hint" id="cr-tech-hint"></p>
 
         <div class="actions">
-          <button class="btn" type="button" id="cr-png" disabled>Scarica PNG</button>
-          <button class="btn btn-primary" type="button" id="cr-pdf" disabled><span>Scarica <span class="wide-only">schema </span>PDF</span></button>
+          <button class="btn" type="button" id="cr-png" disabled data-t="crochet.png">Download PNG</button>
+          <button class="btn btn-primary" type="button" id="cr-pdf" disabled><span class="wide-only" data-t="crochet.pdf.long">Download chart PDF</span><span class="narrow-only" data-t="crochet.pdf.short">Download PDF</span></button>
         </div>
         <p class="status" role="status" aria-live="polite"></p>
       </aside>
@@ -114,58 +116,58 @@
       <!-- Colonna destra: anteprima schema e legenda -->
       <div class="panel cr-preview">
         <div class="cr-preview-head">
-          <h3>Anteprima schema</h3>
+          <h3 data-t="crochet.preview">Chart preview</h3>
           <span class="cr-info" id="cr-info">—</span>
         </div>
         <div class="cr-editbar" id="cr-editbar" hidden>
-          <div class="segmented cr-tools" role="radiogroup" aria-label="Strumento">
-            <label><input type="radio" name="cr-tool" value="pencil" checked><span>Matita</span></label>
-            <label><input type="radio" name="cr-tool" value="eraser"><span>Gomma</span></label>
-            <label><input type="radio" name="cr-tool" value="fill"><span>Riempi</span></label>
-            <label><input type="radio" name="cr-tool" value="pick"><span>Prendi</span></label>
+          <div class="segmented cr-tools" role="radiogroup" aria-label="Tool" data-t-aria-label="crochet.tools">
+            <label><input type="radio" name="cr-tool" value="pencil" checked><span data-t="crochet.tool.pencil">Pencil</span></label>
+            <label><input type="radio" name="cr-tool" value="eraser"><span data-t="crochet.tool.eraser">Eraser</span></label>
+            <label><input type="radio" name="cr-tool" value="fill"><span data-t="crochet.tool.fill">Fill</span></label>
+            <label><input type="radio" name="cr-tool" value="pick"><span data-t="crochet.tool.pick">Pick</span></label>
           </div>
           <p class="hint" id="cr-tool-hint" aria-live="polite"></p>
-          <p class="hint cr-touch-only">Con due dita sposti lo schema; pizzicando lo ingrandisci.</p>
+          <p class="hint cr-touch-only" data-t="crochet.touch.hint">Use two fingers to move the chart; pinch to zoom.</p>
           <div class="cr-editrow cr-history">
-            <button class="btn btn-small" type="button" id="cr-undo" aria-label="Annulla" disabled><span>↶<span class="cr-narrow-hide"> Annulla</span></span></button>
-            <button class="btn btn-small" type="button" id="cr-redo" aria-label="Ripeti" disabled><span>↷<span class="cr-narrow-hide"> Ripeti</span></span></button>
-            <button class="btn btn-small cr-zoom" type="button" id="cr-zoom-out" aria-label="Rimpicciolisci lo schema">−</button>
-            <button class="btn btn-small cr-zoom" type="button" id="cr-zoom-in" aria-label="Ingrandisci lo schema">+</button>
+            <button class="btn btn-small" type="button" id="cr-undo" aria-label="Undo" data-t-aria-label="crochet.undo" disabled><span>↶<span class="cr-narrow-hide"> <span data-t="crochet.undo">Undo</span></span></span></button>
+            <button class="btn btn-small" type="button" id="cr-redo" aria-label="Redo" data-t-aria-label="crochet.redo" disabled><span>↷<span class="cr-narrow-hide"> <span data-t="crochet.redo">Redo</span></span></span></button>
+            <button class="btn btn-small cr-zoom" type="button" id="cr-zoom-out" aria-label="Zoom out" data-t-aria-label="crochet.zoom.out">−</button>
+            <button class="btn btn-small cr-zoom" type="button" id="cr-zoom-in" aria-label="Zoom in" data-t-aria-label="crochet.zoom.in">+</button>
           </div>
-          <span class="cr-editlabel" id="cr-palette-label">Colore per disegnare</span>
+          <span class="cr-editlabel" id="cr-palette-label" data-t="crochet.palette">Color to draw with</span>
           <div class="cr-palette" id="cr-palette" role="radiogroup" aria-labelledby="cr-palette-label"></div>
           <div class="cr-editrow">
-            <label class="btn btn-small" id="cr-color-edit-label">Cambia colore<input type="color" id="cr-color-edit" class="sr-only"></label>
-            <label class="btn btn-small" id="cr-color-add-label">+ Nuovo colore<input type="color" id="cr-color-add" class="sr-only" value="#5bb8ff"></label>
+            <label class="btn btn-small" id="cr-color-edit-label"><span data-t="crochet.color.change">Change color</span><input type="color" id="cr-color-edit" class="sr-only"></label>
+            <label class="btn btn-small" id="cr-color-add-label"><span data-t="crochet.color.add">+ New color</span><input type="color" id="cr-color-add" class="sr-only" value="#5bb8ff"></label>
           </div>
           <div class="cr-editrow cr-editend">
-            <button class="btn btn-small" type="button" id="cr-reset" disabled>↺ Torna all'originale</button>
-            <button class="btn btn-small btn-primary" type="button" id="cr-done">✓ Fine</button>
+            <button class="btn btn-small" type="button" id="cr-reset" disabled data-t="crochet.reset">↺ Back to original</button>
+            <button class="btn btn-small btn-primary" type="button" id="cr-done" data-t="crochet.done">✓ Done</button>
           </div>
         </div>
         <div class="stage cr-stage">
-          <p class="stage-empty">Carica una foto per vedere qui lo schema.</p>
-          <canvas id="cr-canvas" hidden aria-label="Schema per uncinetto"></canvas>
+          <p class="stage-empty" data-t="crochet.empty">Upload a photo to see the chart here.</p>
+          <canvas id="cr-canvas" hidden aria-label="Crochet chart" data-t-aria-label="crochet.canvas"></canvas>
         </div>
         <div class="cr-edit-start" id="cr-edit-start" hidden>
-          <button class="btn" type="button" id="cr-edit-btn">✏ Ritocca a mano</button>
-          <span class="hint" id="cr-edit-hint">Correggi i quadretti col mouse o col dito.</span>
+          <button class="btn" type="button" id="cr-edit-btn" data-t="crochet.edit.open">✏ Edit by hand</button>
+          <span class="hint" id="cr-edit-hint" data-t="crochet.edit.hint">Fix the squares with your mouse or finger.</span>
         </div>
         <section class="cr-diff" id="cr-diff" hidden aria-labelledby="cr-diff-title">
           <div class="cr-diff-head">
-            <h3 id="cr-diff-title">Quanto è difficile?</h3>
+            <h3 id="cr-diff-title" data-t="crochet.diff.title">How hard is it?</h3>
             <span class="cr-diff-verdict" id="cr-diff-verdict"></span>
           </div>
           <dl class="cr-diff-list" id="cr-diff-list"></dl>
-          <p class="cr-diff-tip" id="cr-diff-warn" hidden>Questa foto ha troppi colori e dettagli per venire fedele all'uncinetto. Prova a ritagliarla vicino al soggetto, con uno sfondo semplice, oppure prova lo stile «Sagoma», usa meno colori o più punti.</p>
+          <p class="cr-diff-tip" id="cr-diff-warn" hidden data-t="crochet.diff.warn">This photo has too many colors and details to come out faithfully in crochet. Try cropping it close to the subject, with a simple background, or try the “Silhouette” style, fewer colors or more stitches.</p>
           <p class="cr-diff-tip" id="cr-diff-colors" hidden>
             <span id="cr-diff-colors-text"></span>
             <button class="btn btn-small" type="button" id="cr-diff-colors-btn"></button>
           </p>
         </section>
-        <h3 class="cr-legend-title">Legenda filati</h3>
-        <ul class="cr-legend" id="cr-legend" data-empty="La legenda apparirà qui."></ul>
-        <p class="hint">Le righe si contano dal basso (riga 1). Linee grigie ogni 5 punti, linee nere ogni 10.</p>
+        <h3 class="cr-legend-title" data-t="crochet.legend">Color key</h3>
+        <ul class="cr-legend" id="cr-legend" data-empty="The color key will appear here." data-t-empty="crochet.legend.empty"></ul>
+        <p class="hint" data-t="crochet.grid.hint">Rows are counted from the bottom (row 1). Gray lines every 5 stitches, black lines every 10.</p>
       </div>
     </div>
   </section>

@@ -7,6 +7,7 @@
    - FileQueue:     lista di file con anteprima, riordino e rimozione
    ============================================================= */
    import { $, h } from './dom.js';
+   import { t } from './lingua.js';
    import { formatBytes, extOf, isImage, pathOf, filesFromDrop } from './files.js';
    
    /** Mostra un messaggio nella riga di stato di uno strumento */
@@ -23,7 +24,7 @@
      if (button.disabled) return;
      const originalLabel = button.innerHTML; // markup statico nostro: sicuro
      button.disabled = true;
-     button.textContent = '⏳ Attendi…';
+     button.textContent = t('common.wait');
      try {
        await task();
      } catch (err) {

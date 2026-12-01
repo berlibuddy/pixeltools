@@ -20,14 +20,15 @@
    ============================================================= */
 import { $, h } from '../../core/dom.js';
 import { luma, toHex, parseHex } from '../../core/pixel-engine.js';
+import { t } from '../../core/lingua.js';
 
 const HISTORY_MAX = 100;
 /* Una frase per strumento: si legge solo quella che serve (più facile da capire) */
 const TOOL_HINTS = {
-  pencil: () => 'Matita: tocca o trascina sui quadretti per colorarli con il colore scelto qui sotto.',
-  eraser: (bg) => `Gomma: tocca o trascina per rimettere il colore dello sfondo (${bg}).`,
-  fill: () => 'Riempi: tocca un quadretto e tutta la sua zona prende il colore scelto.',
-  pick: () => 'Prendi: tocca un quadretto per usare il suo colore (poi torni alla matita).',
+  pencil: () => t('crochet.tool.pencil.hint'),
+  eraser: (bg) => t('crochet.tool.eraser.hint', { bg }),
+  fill: () => t('crochet.tool.fill.hint'),
+  pick: () => t('crochet.tool.pick.hint'),
 };
 
 /** Ricalcola i punti di ogni colore */
@@ -157,7 +158,7 @@ export function createEditor(ws, opts) {
     paletteEl.replaceChildren(...P.palette.map((c, i) => {
       const b = h('button', {
         type: 'button', class: 'cr-swatch', role: 'radio',
-        'aria-checked': String(i === E.active), 'aria-label': `Colore ${c.letter} ${c.hex}`,
+        'aria-checked': String(i === E.active), 'aria-label': t('crochet.swatch', { letter: c.letter, hex: c.hex }),
         onclick: () => { if (!E.on) return; E.active = i; renderPalette(); },
       }, c.letter);
       b.style.background = c.hex; // colore dal JavaScript: permesso dalla CSP
@@ -192,10 +193,10 @@ export function createEditor(ws, opts) {
   });
 
   /* ---------- Strumenti ---------- */
-  function setTool(t) {
-    E.tool = t;
-    ws.querySelectorAll('input[name="cr-tool"]').forEach((r) => { r.checked = r.value === t; });
-    toolHint.textContent = TOOL_HINTS[t](getPattern()?.palette[layers.bg()]?.letter ?? 'A');
+  function setTool(tool) {
+    E.tool = tool;
+    ws.querySelectorAll('input[name="cr-tool"]').forEach((r) => { r.checked = r.value === tool; });
+    toolHint.textContent = TOOL_HINTS[tool](getPattern()?.palette[layers.bg()]?.letter ?? 'A');
   }
   ws.querySelectorAll('input[name="cr-tool"]').forEach((r) => r.addEventListener('change', () => setTool(r.value)));
   undoBtn.addEventListener('click', () => step(E.undo, E.redo));

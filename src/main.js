@@ -106,6 +106,7 @@
        const tpl = document.createElement('template');
        tpl.innerHTML = view; // markup statico nostro (view.html): sicuro
        const ws = tpl.content.querySelector('.workspace');
+       translate(ws); // testi della pagina del tool (data-t) nella lingua scelta
        decorateHeader(ws, TOOL_BY_ID[id]);
        $('main').append(ws);
        init(ws, toolHooks); // toolHooks: il tool può dire cosa fare quando diventa visibile

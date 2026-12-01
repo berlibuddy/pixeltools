@@ -6,6 +6,7 @@
    - canvasToBlob: canvas → file (PNG, JPG, WebP)
    - canEncode:    il browser sa creare questo formato?
    ============================================================= */
+import { t } from './lingua.js';
 
 /**
  * Decodifica un file immagine. createImageBitmap è veloce e applica
@@ -19,7 +20,7 @@ export async function loadBitmap(file) {
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`Impossibile leggere l'immagine "${file.name}".`)); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(t('common.imageRead', { name: file.name }))); };
       img.src = url;
     });
   }
@@ -53,7 +54,7 @@ export async function loadBitmap(file) {
   /** canvas.toBlob in versione Promise */
   export function canvasToBlob(canvas, type, quality) {
     return new Promise((resolve, reject) => {
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Conversione immagine fallita.'))), type, quality);
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(t('common.imageConvert')))), type, quality);
     });
   }
   
