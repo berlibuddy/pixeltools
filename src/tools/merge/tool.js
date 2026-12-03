@@ -42,14 +42,15 @@
    
        for (const [i, file] of files.entries()) {
          setStatus(status, t('merge.progress', { i: i + 1, total: files.length, name: file.name }));
-         let src;
+         let pages;
          try {
-           src = await PDFDocument.load(await file.arrayBuffer());
-         } catch {
-           throw new Error(t('merge.error.open', { name: file.name }));
+           const src = await PDFDocument.load(await file.arrayBuffer());
+           // copyPages porta le pagine (con font e immagini) dal PDF sorgente a quello nuovo.
+           // Sta dentro il try: un PDF rotto a volte si "apre" e si rompe solo qui.
+           pages = await merged.copyPages(src, src.getPageIndices());
+         } catch (err) {
+           throw new Error(t('merge.error.open', { name: file.name }), { cause: err }); // la causa tecnica resta in console
          }
-         // copyPages porta le pagine (con font e immagini) dal PDF sorgente a quello nuovo
-         const pages = await merged.copyPages(src, src.getPageIndices());
          pages.forEach((page) => merged.addPage(page));
        }
    
