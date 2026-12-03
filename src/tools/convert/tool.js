@@ -11,6 +11,11 @@
    import { setStatus, runTask, setupDropzone, FileQueue } from '../../core/ui.js';
    import JSZip from 'jszip'; // libreria da npm (prima arrivava dalla CDN)
    import view from './view.html?raw';
+   import { t, addTexts } from '../../core/lingua.js';
+   import en from './testi/en.js';
+   import it from './testi/it.js';
+
+   addTexts({ en, it }); // i testi del tool: arrivano insieme al tool, prima della sua pagina
    
    export { view };
    
@@ -37,7 +42,7 @@
      const webpOption = $('option[value="image/webp"]', format);
      if (!canEncode('image/webp')) {
        webpOption.disabled = true;
-       webpOption.textContent += ' (non supportato da questo browser)';
+       webpOption.textContent += t('convert.webpUnsupported');
        format.value = 'image/jpeg';
      }
    
@@ -49,7 +54,7 @@
      setupDropzone($('.dropzone', ws), (files) => {
        const images = files.filter(isImage);
        const skipped = files.length - images.length;
-       setStatus(status, skipped ? `⚠ ${skipped} file ignorati: non sono immagini.` : '', 'warn');
+       setStatus(status, skipped ? t('convert.skipped', { n: skipped }) : '', 'warn');
        queue.add(images);
      });
    
@@ -70,7 +75,7 @@
            h('span', { class: 'file-name', title: name }, name),
            h('span', { class: 'file-meta' }, `${formatBytes(originalSize)} → ${formatBytes(blob.size)}`)),
          h('span', { class: `tag${diff < 0 ? ' tag-bad' : ''}` }, diff >= 0 ? `−${diff}%` : `+${-diff}%`),
-         h('a', { class: 'btn btn-small', href: url, download: name }, 'Scarica'));
+         h('a', { class: 'btn btn-small', href: url, download: name }, t('convert.download')));
      }
    
      runBtn.addEventListener('click', () => runTask(runBtn, status, async () => {
@@ -85,7 +90,7 @@
        const files = queue.files;
    
        for (const [i, file] of files.entries()) {
-         setStatus(status, `Converto ${i + 1}/${files.length}: ${file.name}…`);
+         setStatus(status, t('convert.progress', { i: i + 1, total: files.length, name: file.name }));
          const canvas = await fileToCanvas(file, {
            maxSide: limit,
            background: type === 'image/jpeg' ? '#ffffff' : null, // JPG non ha trasparenza
@@ -105,9 +110,9 @@
        zipBtn.hidden = results.length < 2;
        const saved = Math.round((1 - totalOut / totalIn) * 100);
        setStatus(status,
-         `✔ ${results.length} immagini: ${formatBytes(totalIn)} → ${formatBytes(totalOut)}`
-         + (saved > 0 ? ` (−${saved}%)` : ' (nessun risparmio: prova un formato o una qualità diversa)')
-         + (fallback ? ' ⚠ Il browser non supporta il formato scelto: usato PNG.' : ''),
+         t('convert.done', { n: results.length, before: formatBytes(totalIn), after: formatBytes(totalOut) })
+         + (saved > 0 ? ` (−${saved}%)` : t('convert.noSaving'))
+         + (fallback ? t('convert.fallback') : ''),
          saved > 0 ? 'success' : 'warn');
      }));
    
@@ -116,6 +121,6 @@
        results.forEach((r) => zip.file(r.name, r.blob));
        // Le immagini sono già compresse: STORE (senza ricompressione) è più veloce
        const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
-       downloadBlob(blob, 'immagini-convertite.zip');
+       downloadBlob(blob, t('convert.zipName'));
      }));
    }

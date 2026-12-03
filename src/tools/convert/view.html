@@ -1,10 +1,12 @@
-<!-- PixelTools — src/tools/convert/view.html · TOOL 4: CONVERTI & COMPRIMI -->
+<!-- PixelTools — src/tools/convert/view.html · TOOL 4: CONVERTI & COMPRIMI
+     I testi arrivano da testi/en.js e testi/it.js (data-t="chiave"): quelli scritti qui
+     sono solo l'inglese di partenza. -->
 <section class="workspace" id="tool-convert" data-tool="convert" hidden>
     <header class="ws-header">
-      <a class="btn btn-small ws-back" href="#">Tutti gli strumenti</a>
+      <a class="btn btn-small ws-back" href="#">All tools</a>
       <div>
-        <h2 tabindex="-1">Convertitore &amp; Compressore Immagini</h2>
-        <p>Scegli il formato di uscita, la qualità e (se vuoi) una dimensione massima.</p>
+        <h2 tabindex="-1" data-t="convert.heading">Image Converter &amp; Compressor</h2>
+        <p data-t="convert.subtitle">Choose the output format, the quality and (if you like) a maximum size.</p>
       </div>
     </header>
   
@@ -12,38 +14,38 @@
       <label class="dropzone">
         <input type="file" accept="image/*" multiple class="sr-only">
         <span class="dz-icon" aria-hidden="true">▲</span>
-        <strong>Trascina qui le immagini</strong>
-        <span>oppure clicca per sceglierle</span>
+        <strong data-t="convert.drop.title">Drop your images here</strong>
+        <span data-t="convert.drop.text">or click to choose them</span>
       </label>
   
-      <ol class="file-list" data-empty="Nessuna immagine aggiunta." aria-label="Immagini da convertire"></ol>
+      <ol class="file-list" data-empty="No images added yet." data-t-empty="convert.list.empty" aria-label="Images to convert" data-t-aria-label="convert.list.label"></ol>
   
       <div class="options">
-        <label class="field">Converti in
+        <label class="field"><span data-t="convert.format">Convert to</span>
           <select id="cv-format">
             <option value="image/jpeg">JPG</option>
             <option value="image/png">PNG</option>
             <option value="image/webp" selected>WebP</option>
           </select>
         </label>
-        <label class="field">Qualità: <output id="cv-quality-out">75%</output>
+        <label class="field"><span data-t="convert.quality">Quality:</span> <output id="cv-quality-out">75%</output>
           <input type="range" id="cv-quality" min="10" max="100" value="75">
         </label>
-        <label class="field">Lato lungo max (px)
-          <input type="number" id="cv-maxside" min="0" step="10" placeholder="Originale">
+        <label class="field"><span data-t="convert.maxSide">Max longest side (px)</span>
+          <input type="number" id="cv-maxside" min="0" step="10" placeholder="Original" data-t-placeholder="convert.maxSide.placeholder">
         </label>
       </div>
-      <p class="hint">PNG è senza perdita: la qualità non si applica. Per ridurre molto il peso usa JPG o WebP.</p>
+      <p class="hint" data-t="convert.hint">PNG is lossless: quality doesn’t apply. To make files much smaller, use JPG or WebP.</p>
   
       <div class="actions">
-        <button class="btn" type="button" data-action="clear">Svuota</button>
-        <button class="btn btn-primary" type="button" data-action="run" disabled>Converti</button>
+        <button class="btn" type="button" data-action="clear" data-t="convert.clear">Clear</button>
+        <button class="btn btn-primary" type="button" data-action="run" disabled data-t="convert.run">Convert</button>
       </div>
       <p class="status" role="status" aria-live="polite"></p>
   
-      <ul class="result-list" aria-label="Risultati"></ul>
+      <ul class="result-list" aria-label="Results" data-t-aria-label="convert.results"></ul>
       <div class="actions">
-        <button class="btn btn-dark" type="button" id="cv-zip" hidden>Scarica tutto (.zip)</button>
+        <button class="btn btn-dark" type="button" id="cv-zip" hidden data-t="convert.zip">Download all (.zip)</button>
       </div>
     </div>
   </section>

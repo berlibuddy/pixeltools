@@ -69,11 +69,11 @@ export const formatNumber = (value, options) => value.toLocaleString(lang, optio
 
 /**
  * Traduce l'HTML statico: data-t="chiave" → testo,
- * data-t-aria-label / -aria-valuetext / -content / -title / -empty → attributo.
+ * data-t-aria-label / -aria-valuetext / -content / -title / -placeholder / -empty → attributo.
  */
 export function translate(root = document) {
   root.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-  for (const attr of ['aria-label', 'aria-valuetext', 'content', 'title', 'data-empty']) {
+  for (const attr of ['aria-label', 'aria-valuetext', 'content', 'title', 'placeholder', 'data-empty']) {
     const sel = attr.startsWith('data-') ? `data-t-${attr.slice(5)}` : `data-t-${attr}`;
     const data = sel.slice(5).replace(/-(\w)/g, (m, c) => c.toUpperCase()); // t-aria-label → tAriaLabel
     root.querySelectorAll(`[${sel}]`).forEach((el) => el.setAttribute(attr, t(el.dataset[data])));

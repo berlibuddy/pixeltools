@@ -1,0 +1,27 @@
+/* Converti & Comprimi — testi in ITALIANO.
+   Stesse chiavi di en.js: se una manca, il tool mostra quella inglese. */
+export default {
+  'convert.heading': 'Convertitore & Compressore Immagini',
+  'convert.subtitle': 'Scegli il formato di uscita, la qualità e (se vuoi) una dimensione massima.',
+  'convert.drop.title': 'Trascina qui le immagini',
+  'convert.drop.text': 'oppure clicca per sceglierle',
+  'convert.list.empty': 'Nessuna immagine aggiunta.',
+  'convert.list.label': 'Immagini da convertire',
+  'convert.format': 'Converti in',
+  'convert.webpUnsupported': ' (non supportato da questo browser)',
+  'convert.quality': 'Qualità:',
+  'convert.maxSide': 'Lato lungo max (px)',
+  'convert.maxSide.placeholder': 'Originale',
+  'convert.hint': 'PNG è senza perdita: la qualità non si applica. Per ridurre molto il peso usa JPG o WebP.',
+  'convert.clear': 'Svuota',
+  'convert.run': 'Converti',
+  'convert.results': 'Risultati',
+  'convert.download': 'Scarica',
+  'convert.zip': 'Scarica tutto (.zip)',
+  'convert.skipped': { one: "⚠ {n} file ignorato: non è un'immagine.", other: '⚠ {n} file ignorati: non sono immagini.' },
+  'convert.progress': 'Converto {i}/{total}: {name}…',
+  'convert.done': { one: '✔ {n} immagine: {before} → {after}', other: '✔ {n} immagini: {before} → {after}' },
+  'convert.noSaving': ' (nessun risparmio: prova un formato o una qualità diversa)',
+  'convert.fallback': ' ⚠ Il browser non supporta il formato scelto: usato PNG.',
+  'convert.zipName': 'immagini-convertite.zip',
+};
