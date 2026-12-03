@@ -12,6 +12,11 @@
    import { PDFDocument } from 'pdf-lib'; // libreria da npm (prima arrivava dalla CDN)
    import { CONFIG } from '../../core/config.js';
    import view from './view.html?raw';
+   import { t, addTexts } from '../../core/lingua.js';
+   import en from './testi/en.js';
+   import it from './testi/it.js';
+
+   addTexts({ en, it }); // i testi del tool: arrivano insieme al tool, prima della sua pagina
    
    export { view };
    
@@ -30,7 +35,7 @@
      setupDropzone($('.dropzone', ws), (files) => {
        const images = files.filter(isImage);
        const skipped = files.length - images.length;
-       setStatus(status, skipped ? `⚠ ${skipped} file ignorati: non sono immagini.` : '', 'warn');
+       setStatus(status, skipped ? t('img2pdf.skipped', { n: skipped }) : '', 'warn');
        queue.add(images);
      });
    
@@ -87,7 +92,7 @@
        const files = queue.files;
    
        for (const [i, file] of files.entries()) {
-         setStatus(status, `Elaboro immagine ${i + 1}/${files.length}…`);
+         setStatus(status, t('img2pdf.progress', { i: i + 1, total: files.length }));
          let img;
          try {
            img = await embed(await prepareImage(file, opt));
@@ -99,7 +104,7 @@
        }
    
        const bytes = await pdf.save();
-       downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'immagini.pdf');
-       setStatus(status, `✔ PDF creato: ${files.length} pagine · ${formatBytes(bytes.length)}.`, 'success');
+       downloadBlob(new Blob([bytes], { type: 'application/pdf' }), t('img2pdf.fileName'));
+       setStatus(status, t('img2pdf.done', { n: files.length, size: formatBytes(bytes.length) }), 'success');
      }));
    }

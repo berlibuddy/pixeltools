@@ -1,0 +1,28 @@
+/* Immagini in PDF — testi in ITALIANO.
+   Stesse chiavi di en.js: se una manca, il tool mostra quella inglese. */
+export default {
+  'img2pdf.subtitle': 'Ogni immagine diventa una pagina. Riordinale con ▲ ▼.',
+  'img2pdf.drop.title': 'Trascina qui le immagini',
+  'img2pdf.drop.text': 'JPG, PNG, WebP… oppure clicca',
+  'img2pdf.list.empty': 'Nessuna immagine aggiunta.',
+  'img2pdf.list.label': 'Immagini da convertire',
+  'img2pdf.size': 'Formato pagina',
+  'img2pdf.size.a4': 'A4',
+  'img2pdf.size.fit': "Adatta all'immagine",
+  'img2pdf.orient': 'Orientamento (A4)',
+  'img2pdf.orient.auto': 'Automatico',
+  'img2pdf.orient.portrait': 'Verticale',
+  'img2pdf.orient.landscape': 'Orizzontale',
+  'img2pdf.margin': 'Margine',
+  'img2pdf.margin.none': 'Nessuno',
+  'img2pdf.margin.small': 'Piccolo',
+  'img2pdf.margin.normal': 'Normale',
+  'img2pdf.recompress': 'Ricomprimi (PDF più leggero, corregge la rotazione delle foto da smartphone)',
+  'img2pdf.quality': 'Qualità:',
+  'img2pdf.clear': 'Svuota',
+  'img2pdf.run': 'Crea PDF',
+  'img2pdf.skipped': { one: "⚠ {n} file ignorato: non è un'immagine.", other: '⚠ {n} file ignorati: non sono immagini.' },
+  'img2pdf.progress': 'Elaboro immagine {i}/{total}…',
+  'img2pdf.done': { one: '✔ PDF creato: {n} pagina · {size}.', other: '✔ PDF creato: {n} pagine · {size}.' },
+  'img2pdf.fileName': 'immagini.pdf',
+};

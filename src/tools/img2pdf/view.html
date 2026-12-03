@@ -1,10 +1,12 @@
-<!-- PixelTools — src/tools/img2pdf/view.html · TOOL 3: IMMAGINI IN PDF -->
+<!-- PixelTools — src/tools/img2pdf/view.html · TOOL 3: IMMAGINI IN PDF
+     I testi arrivano da testi/en.js e testi/it.js (data-t="chiave"): quelli scritti qui
+     sono solo l'inglese di partenza. -->
 <section class="workspace" id="tool-img2pdf" data-tool="img2pdf" hidden>
     <header class="ws-header">
-      <a class="btn btn-small ws-back" href="#">Tutti gli strumenti</a>
+      <a class="btn btn-small ws-back" href="#">All tools</a>
       <div>
-        <h2 tabindex="-1">Immagini in PDF</h2>
-        <p>Ogni immagine diventa una pagina. Riordinale con ▲ ▼.</p>
+        <h2 tabindex="-1" data-t="tool.img2pdf.name">Images to PDF</h2>
+        <p data-t="img2pdf.subtitle">Each image becomes a page. Reorder them with ▲ ▼.</p>
       </div>
     </header>
   
@@ -12,44 +14,44 @@
       <label class="dropzone">
         <input type="file" accept="image/*" multiple class="sr-only">
         <span class="dz-icon" aria-hidden="true">▲</span>
-        <strong>Trascina qui le immagini</strong>
-        <span>JPG, PNG, WebP… oppure clicca</span>
+        <strong data-t="img2pdf.drop.title">Drop your images here</strong>
+        <span data-t="img2pdf.drop.text">JPG, PNG, WebP… or click</span>
       </label>
   
-      <ol class="file-list" data-empty="Nessuna immagine aggiunta." aria-label="Immagini da convertire"></ol>
+      <ol class="file-list" data-empty="No images added yet." data-t-empty="img2pdf.list.empty" aria-label="Images to convert" data-t-aria-label="img2pdf.list.label"></ol>
   
       <div class="options">
-        <label class="field">Formato pagina
+        <label class="field"><span data-t="img2pdf.size">Page size</span>
           <select id="i2p-size">
-            <option value="a4">A4</option>
-            <option value="fit">Adatta all'immagine</option>
+            <option value="a4" data-t="img2pdf.size.a4">A4</option>
+            <option value="fit" data-t="img2pdf.size.fit">Fit to image</option>
           </select>
         </label>
-        <label class="field">Orientamento (A4)
+        <label class="field"><span data-t="img2pdf.orient">Orientation (A4)</span>
           <select id="i2p-orient">
-            <option value="auto">Automatico</option>
-            <option value="portrait">Verticale</option>
-            <option value="landscape">Orizzontale</option>
+            <option value="auto" data-t="img2pdf.orient.auto">Automatic</option>
+            <option value="portrait" data-t="img2pdf.orient.portrait">Portrait</option>
+            <option value="landscape" data-t="img2pdf.orient.landscape">Landscape</option>
           </select>
         </label>
-        <label class="field">Margine
+        <label class="field"><span data-t="img2pdf.margin">Margin</span>
           <select id="i2p-margin">
-            <option value="0">Nessuno</option>
-            <option value="20">Piccolo</option>
-            <option value="40" selected>Normale</option>
+            <option value="0" data-t="img2pdf.margin.none">No margin</option>
+            <option value="20" data-t="img2pdf.margin.small">Small</option>
+            <option value="40" selected data-t="img2pdf.margin.normal">Normal</option>
           </select>
         </label>
         <div class="field">
-          <label class="checkbox"><input type="checkbox" id="i2p-recompress" checked> Ricomprimi (PDF più leggero, corregge la rotazione delle foto da smartphone)</label>
-          <label class="field">Qualità: <output id="i2p-quality-out">85%</output>
+          <label class="checkbox"><input type="checkbox" id="i2p-recompress" checked> <span data-t="img2pdf.recompress">Compress (smaller PDF, fixes the rotation of phone photos)</span></label>
+          <label class="field"><span data-t="img2pdf.quality">Quality:</span> <output id="i2p-quality-out">85%</output>
             <input type="range" id="i2p-quality" min="30" max="100" value="85">
           </label>
         </div>
       </div>
   
       <div class="actions">
-        <button class="btn" type="button" data-action="clear">Svuota</button>
-        <button class="btn btn-primary" type="button" data-action="run" disabled>Crea PDF</button>
+        <button class="btn" type="button" data-action="clear" data-t="img2pdf.clear">Clear</button>
+        <button class="btn btn-primary" type="button" data-action="run" disabled data-t="img2pdf.run">Create PDF</button>
       </div>
       <p class="status" role="status" aria-live="polite"></p>
     </div>
