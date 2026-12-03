@@ -1,10 +1,12 @@
-<!-- PixelTools — src/tools/merge/view.html · TOOL: UNISCI PDF -->
+<!-- PixelTools — src/tools/merge/view.html · TOOL: UNISCI PDF
+     I testi arrivano da testi/en.js e testi/it.js (data-t="chiave"): quelli scritti qui
+     sono solo l'inglese di partenza. -->
 <section class="workspace" id="tool-merge" data-tool="merge" hidden>
     <header class="ws-header">
-      <a class="btn btn-small ws-back" href="#">Tutti gli strumenti</a>
+      <a class="btn btn-small ws-back" href="#">All tools</a>
       <div>
-        <h2 tabindex="-1">Unisci PDF</h2>
-        <p>Aggiungi due o più PDF, mettili in ordine con ▲ ▼ e scarica il file unico.</p>
+        <h2 tabindex="-1" data-t="tool.merge.name">Merge PDF</h2>
+        <p data-t="merge.subtitle">Add two or more PDFs, put them in order with ▲ ▼ and download a single file.</p>
       </div>
     </header>
   
@@ -12,15 +14,15 @@
       <label class="dropzone">
         <input type="file" accept="application/pdf,.pdf" multiple class="sr-only">
         <span class="dz-icon" aria-hidden="true">▲</span>
-        <strong>Trascina qui i PDF</strong>
-        <span>oppure clicca per sceglierli</span>
+        <strong data-t="merge.drop.title">Drop your PDFs here</strong>
+        <span data-t="merge.drop.text">or click to choose them</span>
       </label>
   
-      <ol class="file-list" data-empty="Nessun PDF aggiunto." aria-label="PDF da unire"></ol>
+      <ol class="file-list" data-empty="No PDFs added yet." data-t-empty="merge.list.empty" aria-label="PDFs to merge" data-t-aria-label="merge.list.label"></ol>
   
       <div class="actions">
-        <button class="btn" type="button" data-action="clear">Svuota</button>
-        <button class="btn btn-primary" type="button" data-action="run" disabled>Unisci e scarica</button>
+        <button class="btn" type="button" data-action="clear" data-t="merge.clear">Clear</button>
+        <button class="btn btn-primary" type="button" data-action="run" disabled data-t="merge.run">Merge &amp; download</button>
       </div>
       <p class="status" role="status" aria-live="polite"></p>
     </div>

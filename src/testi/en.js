@@ -47,6 +47,10 @@ export default {
   'common.wait': '⏳ Please wait…',
   'common.imageRead': 'Can’t read the image "{name}".',
   'common.imageConvert': 'Image conversion failed.',
+  // Lista dei file (FileQueue in src/core/ui.js): bottoni ▲ ▼ ✕
+  'common.moveUp': 'Move up',
+  'common.moveDown': 'Move down',
+  'common.remove': 'Remove {name}',
 
   // Nomi dei colori (src/core/color-names.js, usati da più tool): {name} = nome, {lower} = nome minuscolo
   'color.white': 'White',

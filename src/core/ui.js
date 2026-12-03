@@ -137,9 +137,9 @@
              h('span', { class: 'file-name', title: label }, label),
              h('span', { class: 'file-meta' }, formatBytes(it.file.size))),
            h('div', { class: 'file-actions' },
-             this.reorderable && h('button', { class: 'btn btn-icon', type: 'button', 'data-act': 'up', 'aria-label': 'Sposta su', disabled: idx === 0 }, '▲'),
-             this.reorderable && h('button', { class: 'btn btn-icon', type: 'button', 'data-act': 'down', 'aria-label': 'Sposta giù', disabled: idx === last }, '▼'),
-             h('button', { class: 'btn btn-icon btn-danger', type: 'button', 'data-act': 'remove', 'aria-label': `Rimuovi ${it.file.name}` }, '✕')));
+             this.reorderable && h('button', { class: 'btn btn-icon', type: 'button', 'data-act': 'up', 'aria-label': t('common.moveUp'), disabled: idx === 0 }, '▲'),
+             this.reorderable && h('button', { class: 'btn btn-icon', type: 'button', 'data-act': 'down', 'aria-label': t('common.moveDown'), disabled: idx === last }, '▼'),
+             h('button', { class: 'btn btn-icon btn-danger', type: 'button', 'data-act': 'remove', 'aria-label': t('common.remove', { name: it.file.name }) }, '✕')));
        }));
        this.onChange(this);
      }

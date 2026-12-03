@@ -11,6 +11,11 @@
    import { setStatus, runTask, setupDropzone, FileQueue } from '../../core/ui.js';
    import { PDFDocument } from 'pdf-lib'; // libreria da npm (prima arrivava dalla CDN)
    import view from './view.html?raw';
+   import { t, addTexts } from '../../core/lingua.js';
+   import en from './testi/en.js';
+   import it from './testi/it.js';
+
+   addTexts({ en, it }); // i testi del tool: arrivano insieme al tool, prima della sua pagina
    
    export { view };
    
@@ -25,7 +30,7 @@
      setupDropzone($('.dropzone', ws), (files) => {
        const pdfs = files.filter(isPdf);
        const skipped = files.length - pdfs.length;
-       setStatus(status, skipped ? `⚠ ${skipped} file ignorati: non sono PDF.` : '', 'warn');
+       setStatus(status, skipped ? t('merge.skipped', { n: skipped }) : '', 'warn');
        queue.add(pdfs);
      });
    
@@ -36,12 +41,12 @@
        const files = queue.files;
    
        for (const [i, file] of files.entries()) {
-         setStatus(status, `Elaboro ${i + 1}/${files.length}: ${file.name}…`);
+         setStatus(status, t('merge.progress', { i: i + 1, total: files.length, name: file.name }));
          let src;
          try {
            src = await PDFDocument.load(await file.arrayBuffer());
          } catch {
-           throw new Error(`"${file.name}" non si può aprire (forse è protetto da password o danneggiato).`);
+           throw new Error(t('merge.error.open', { name: file.name }));
          }
          // copyPages porta le pagine (con font e immagini) dal PDF sorgente a quello nuovo
          const pages = await merged.copyPages(src, src.getPageIndices());
@@ -49,7 +54,7 @@
        }
    
        const bytes = await merged.save();
-       downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'pdf-uniti.pdf');
-       setStatus(status, `✔ Fatto! ${merged.getPageCount()} pagine in totale · ${formatBytes(bytes.length)}.`, 'success');
+       downloadBlob(new Blob([bytes], { type: 'application/pdf' }), t('merge.fileName'));
+       setStatus(status, t('merge.done', { n: merged.getPageCount(), size: formatBytes(bytes.length) }), 'success');
      }));
    }
