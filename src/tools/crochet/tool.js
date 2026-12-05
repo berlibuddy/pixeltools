@@ -66,6 +66,7 @@ import { nameColors } from '../../core/color-names.js';
      const stageEmpty = $('.stage-empty', ws);
      const info = $('#cr-info');
      const legendEl = $('#cr-legend');
+     const legendHint = $('#cr-legend-hint');
      const diffBox = $('#cr-diff');
      const diffVerdict = $('#cr-diff-verdict');
      const diffList = $('#cr-diff-list');
@@ -303,7 +304,14 @@ import { nameColors } from '../../core/color-names.js';
      // Si ricorda quali codici sono aperti anche quando la legenda si ridisegna.
      const hexShown = new Set();
      function renderLegend(P) {
-       legendEl.replaceChildren(...P.palette.filter((c) => c.count > 0).map((c) => {
+       const canRename = P.tech !== 'filet'; // nel Filet i nomi restano Vuoto / Pieno
+       legendHint.hidden = !canRename;
+       // Se il cursore era nella legenda (es. Ctrl+Z dopo un nome), dopo il ridisegno torna allo stesso posto
+       const had = legendEl.contains(document.activeElement) ? document.activeElement : null;
+       const at = had && [...legendEl.children].indexOf(had.closest('li'));
+       const cls = had?.classList.contains('legend-swatch-btn') ? '.legend-swatch-btn' : '.legend-name-btn';
+       const ring = !!had?.matches(':focus-visible');
+       legendEl.replaceChildren(...P.palette.map((c, idx) => ({ c, idx })).filter(({ c }) => c.count > 0).map(({ c, idx }) => {
          const open = hexShown.has(c.hex);
          const code = h('small', { class: 'legend-hex', hidden: !open }, c.hex);
          const btn = h('button', {
@@ -316,12 +324,63 @@ import { nameColors } from '../../core/color-names.js';
            btn.setAttribute('aria-expanded', String(show));
            if (show) hexShown.add(c.hex); else hexShown.delete(c.hex);
          });
-         return h('li', { class: 'legend-item' },
-           btn,
-           h('span', { class: 'legend-letter' }, c.letter),
-           h('span', { class: 'legend-name' }, c.name, code),
-           h('span', { class: 'legend-count' }, puntiTxt(c.count)));
+         // Il nome si tocca per scrivere quello del proprio filato (es. "Drops Paris 12")
+         const nameEl = canRename
+           ? h('button', { type: 'button', class: 'legend-name-btn', 'aria-label': t('crochet.legend.rename', { name: c.name }) },
+             h('span', { class: 'legend-name-text' }, c.name), h('span', { class: 'legend-pen', 'aria-hidden': 'true' }, '✎'))
+           : c.name;
+         const nameBox = h('span', { class: 'legend-name' }, nameEl, code);
+         const count = h('span', { class: 'legend-count' }, puntiTxt(c.count));
+         const li = h('li', { class: 'legend-item' }, btn, h('span', { class: 'legend-letter' }, c.letter), nameBox, count);
+         if (canRename) nameEl.addEventListener('click', () => startRename(li, nameBox, count, idx));
+         return li;
        }));
+       if (had && !had.matches('.legend-name-input')) legendEl.children[at]?.querySelector(cls)?.focus({ focusVisible: ring });
+     }
+
+     /* Cambiare il nome di un colore (05/12): il nome diventa un campo da scrivere, con OK.
+        Invio = OK, Esc = lascia com'era; toccare fuori salva (come le app grandi).
+        Campo vuoto = torna il nome automatico ("Rosso"). */
+     const NAME_MAX = 40;
+     function startRename(li, nameBox, count, idx) {
+       const c = S.pattern?.palette[idx];
+       if (!c) return;
+       const auto = autoName(idx);
+       const input = h('input', {
+         type: 'text', class: 'legend-name-input', maxlength: String(NAME_MAX), value: c.name,
+         placeholder: auto, 'aria-label': t('crochet.legend.nameLabel'), autocomplete: 'off', enterkeyhint: 'done',
+       });
+       const ok = h('button', { type: 'button', class: 'btn btn-small legend-ok' }, t('crochet.legend.ok'));
+       const box = h('span', { class: 'legend-edit' }, input, ok);
+       const pos = [...legendEl.children].indexOf(li);
+       let done = false;
+       /** save: scrive il nome · back: true = tastiera, false = mouse/dito, null = hai toccato altrove */
+       const finish = (save, back) => {
+         if (done) return;
+         done = true;
+         if (save && S.pattern?.palette[idx]) {
+           layers.rename(idx, input.value);
+           renderLegend(S.pattern);
+           renderLayersInfo();
+           editor.commit(); // entra nella storia: Annulla lo toglie
+         } else if (S.pattern) {
+           renderLegend(S.pattern);
+         }
+         // Il cursore torna sul nome (così Ctrl+Z funziona subito); il riquadro tratteggiato solo con la tastiera
+         if (back !== null) legendEl.children[pos]?.querySelector('.legend-name-btn')?.focus({ focusVisible: back });
+       };
+       ok.addEventListener('pointerdown', (e) => e.preventDefault()); // il campo non perde il cursore prima del clic
+       ok.addEventListener('click', (e) => finish(true, e.detail === 0)); // detail 0 = premuto con la tastiera
+       input.addEventListener('keydown', (e) => {
+         if (e.key === 'Enter') { e.preventDefault(); finish(true, true); }
+         if (e.key === 'Escape') { e.preventDefault(); finish(false, true); }
+       });
+       input.addEventListener('blur', () => finish(true, null)); // hai toccato altrove: il cursore resta lì
+       nameBox.replaceWith(box);
+       count.hidden = true;
+       li.classList.add('is-renaming');
+       input.focus();
+       input.select();
      }
    
      function renderInfo(P) {
@@ -383,12 +442,14 @@ import { nameColors } from '../../core/color-names.js';
         - ov: quadretto → colore che gli hai dato (es. 125 → "#111111")
         - rc: colori della foto che hai cambiato con "Cambia colore" (da → a)
         - ex: colori aggiunti con "+ Nuovo colore"
+        - nm: nomi scritti da te (colore della foto o colore tuo → nome, es. "Drops Paris 12").
+          Il nome resta anche se poi cambi quel colore con "Cambia colore".
         Cambiando stile, colori, Stilizza, Semplifica (o soglia del Filet) lo schema si
         ricalcola e i ritocchi si rimettono sopra. Se il loro colore non c'è più, si usa
         quello quasi uguale (stessa tinta un po' diversa) oppure si aggiunge alla legenda. */
-     const L = { ov: new Map(), rc: [], ex: [] };
+     const L = { ov: new Map(), rc: [], ex: [], nm: new Map() };
      const SAME_COLOR = 300; // sotto questa distanza due colori sono "lo stesso" (es. 7BBEFA ≈ 79BCF8)
-     const hasLayers = () => L.ov.size > 0 || L.rc.length > 0 || L.ex.length > 0;
+     const hasLayers = () => L.ov.size > 0 || L.rc.length > 0 || L.ex.length > 0 || L.nm.size > 0;
      const dist = (a, b) => colorDist(a.r, a.g, a.b, b.r, b.g, b.b);
      const freeLetter = (pal) => [...LETTERS].find((l) => !pal.some((c) => c.letter === l));
      /** Impostazioni che NON cambiano la griglia: i ritocchi restano */
@@ -425,14 +486,40 @@ import { nameColors } from '../../core/color-names.js';
        for (const [i, hex] of L.ov) if (i < cells.length) cells[i] = colorIndex(pal, hex);
        S.pattern = { ...B, cells, palette: pal };
        recount(S.pattern);
-       if (B.tech !== 'filet') nameColors(pal); // "Marrone chiaro", "Rosso"… (il Filet resta Vuoto / Pieno)
+       applyNames(pal);
+     }
+
+     /** Posto nella legenda del nome salvato con questa chiave (colore della foto: anche quasi uguale) */
+     function nameSlot(pal, key) {
+       const B = S.base.palette;
+       const want = paletteEntry(key, '', '');
+       let j = 0;
+       B.forEach((c, k) => { if (dist(c, want) < dist(B[j], want)) j = k; });
+       if (B.length && dist(B[j], want) < SAME_COLOR) return j;
+       return pal.findIndex((c, k) => k >= B.length && c.hex === key);
+     }
+     /** Nomi: "Marrone chiaro", "Rosso"… e sopra quelli scritti da te (il Filet resta Vuoto / Pieno) */
+     function applyNames(pal) {
+       if (S.base.tech === 'filet') return;
+       nameColors(pal);
+       for (const [key, name] of L.nm) {
+         const j = nameSlot(pal, key);
+         if (j >= 0) pal[j].name = name;
+       }
+     }
+     /** Nome automatico di un colore (senza quello scritto da te): suggerimento nel campo vuoto */
+     function autoName(idx) {
+       const pal = S.pattern.palette.map((c) => ({ ...c }));
+       nameColors(pal);
+       return pal[idx]?.name ?? '';
      }
 
      const layers = {
-       get: () => ({ set: settingsNow(), ov: new Map(L.ov), rc: L.rc.map((r) => ({ ...r })), ex: [...L.ex] }),
+       get: () => ({ set: settingsNow(), ov: new Map(L.ov), rc: L.rc.map((r) => ({ ...r })), ex: [...L.ex], nm: new Map(L.nm) }),
        same: (a, b) => JSON.stringify(a.set) === JSON.stringify(b.set)
          && a.ov.size === b.ov.size && [...a.ov].every(([k, v]) => b.ov.get(k) === v)
-         && JSON.stringify(a.rc) === JSON.stringify(b.rc) && JSON.stringify(a.ex) === JSON.stringify(b.ex),
+         && JSON.stringify(a.rc) === JSON.stringify(b.rc) && JSON.stringify(a.ex) === JSON.stringify(b.ex)
+         && JSON.stringify([...a.nm]) === JSON.stringify([...b.nm]),
        /** Rimette uno stato (Annulla / Ripeti): impostazioni nei cursori + ritocchi */
        set(st) {
          colorsIn.value = st.set.colors;
@@ -446,6 +533,7 @@ import { nameColors } from '../../core/color-names.js';
          L.ov = new Map(st.ov);
          L.rc = st.rc.map((r) => ({ ...r }));
          L.ex = [...st.ex];
+         L.nm = new Map(st.nm);
          clearTimeout(timer);
          regenerate();
        },
@@ -467,9 +555,24 @@ import { nameColors } from '../../core/color-names.js';
          } else {
            L.ex = L.ex.map((x) => (x === old.hex ? next.hex : x));
            for (const [k, v] of L.ov) if (v === old.hex) L.ov.set(k, next.hex);
+           if (L.nm.has(old.hex)) { // il nome scritto da te segue il colore
+             const name = L.nm.get(old.hex);
+             L.nm.delete(old.hex);
+             L.nm.set(next.hex, name);
+           }
          }
          P.palette[idx] = { ...next, count: old.count };
-         if (P.tech !== 'filet') nameColors(P.palette);
+         applyNames(P.palette);
+       },
+       /** Nome scritto da te. Vuoto (o uguale a quello automatico) = torna il nome automatico */
+       rename(idx, value) {
+         const P = S.pattern;
+         const name = value.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+         for (const key of [...L.nm.keys()]) if (nameSlot(P.palette, key) === idx) L.nm.delete(key);
+         if (name && name !== autoName(idx)) {
+           L.nm.set(idx < S.base.palette.length ? S.base.palette[idx].hex : P.palette[idx].hex, name);
+         }
+         applyNames(P.palette);
        },
        addColor(value) {
          const hex = paletteEntry(value, '', '').hex;
@@ -486,13 +589,14 @@ import { nameColors } from '../../core/color-names.js';
 
      /** Numero di ritocchi sotto lo schema + bottone "Torna all'originale" */
      function renderLayersInfo() {
-       const n = L.ov.size, rc = L.rc.length, ex = L.ex.length;
+       const n = L.ov.size, rc = L.rc.length, ex = L.ex.length, nm = L.nm.size;
        resetBtn.disabled = !hasLayers();
        if (!hasLayers()) { editHint.textContent = t('crochet.edit.hint'); return; }
        const parts = [];
        if (n) parts.push(t('crochet.edits.cells', { n }));
        if (rc) parts.push(t('crochet.edits.changed', { n: rc }));
        if (ex) parts.push(t('crochet.edits.new', { n: ex }));
+       if (nm) parts.push(t('crochet.edits.named', { n: nm }));
        editHint.textContent = t('crochet.edits.keep', { list: parts.join(' · ') });
      }
 
@@ -538,7 +642,7 @@ import { nameColors } from '../../core/color-names.js';
        const p = pendingGrid;
        closeConfirm();
        if (!p) return;
-       L.ov.clear(); L.rc = []; L.ex = [];
+       L.ov.clear(); L.rc = []; L.ex = []; L.nm.clear();
        editor.reset();
        p.apply();
        editor.reset();
@@ -695,7 +799,7 @@ import { nameColors } from '../../core/color-names.js';
      });
      // "Torna all'originale": via tutti i ritocchi in un colpo (si può annullare)
      resetBtn.addEventListener('click', () => {
-       L.ov.clear(); L.rc = []; L.ex = [];
+       L.ov.clear(); L.rc = []; L.ex = []; L.nm.clear();
        regenerate();
        editor.commit();
      });
@@ -767,6 +871,16 @@ import { nameColors } from '../../core/color-names.js';
        page.drawImage(png, { x: m, y: top - png.height * scale, width: png.width * scale, height: png.height * scale });
    
        // Pagina 2: legenda filati
+       // I nomi scritti da te possono avere lettere che il font del PDF non conosce (es. emoji):
+       // quelle diventano "?" invece di rompere il PDF; un nome troppo lungo si accorcia con "…".
+       const known = new Set(font.getCharacterSet());
+       const pdfSafe = (text) => [...text].map((ch) => (known.has(ch.codePointAt(0)) ? ch : '?')).join('');
+       const fit = (text, size, maxW) => {
+         if (font.widthOfTextAtSize(text, size) <= maxW) return text;
+         let s = text;
+         while (s && font.widthOfTextAtSize(`${s}…`, size) > maxW) s = s.slice(0, -1);
+         return `${s.trimEnd()}…`;
+       };
        page = pdf.addPage([pw, ph]);
        let y = ph - m - 18;
        page.drawText(t('crochet.legend'), { x: m, y, size: 18, font: bold, color: black });
@@ -778,7 +892,8 @@ import { nameColors } from '../../core/color-names.js';
            color: rgb(c.r / 255, c.g / 255, c.b / 255), borderColor: black, borderWidth: 0.8,
          });
          page.drawText(c.letter, { x: m + 28, y, size: 12, font: bold, color: black });
-         page.drawText(`${c.name}   ${c.hex}`, { x: m + 50, y, size: 11, font, color: black });
+         const hexW = font.widthOfTextAtSize(`   ${c.hex}`, 11);
+         page.drawText(`${fit(pdfSafe(c.name), 11, pw - m - 100 - (m + 50) - hexW)}   ${c.hex}`, { x: m + 50, y, size: 11, font, color: black });
          page.drawText(puntiTxt(c.count), { x: pw - m - 90, y, size: 11, font, color: black });
          y -= 28;
        }

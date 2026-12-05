@@ -96,6 +96,7 @@ export default {
   'crochet.edits.cells': { one: '{n} square edited', other: '{n} squares edited' },
   'crochet.edits.changed': { one: '{n} color changed', other: '{n} colors changed' },
   'crochet.edits.new': { one: '{n} new color', other: '{n} new colors' },
+  'crochet.edits.named': { one: '{n} color renamed', other: '{n} colors renamed' },
   'crochet.edits.keep': '{list}: they stay even if you change the style or colors.',
 
   // Quanto è difficile?
@@ -116,6 +117,10 @@ export default {
   'crochet.legend': 'Color key',
   'crochet.legend.empty': 'The color key will appear here.',
   'crochet.legend.code': 'Color code of {name}',
+  'crochet.legend.hint': 'Tap a name to type your yarn’s name (e.g. “Drops Paris 12”).',
+  'crochet.legend.rename': 'Rename {name}',
+  'crochet.legend.nameLabel': 'Color name',
+  'crochet.legend.ok': 'OK',
   'crochet.grid.hint': 'Rows are counted from the bottom (row 1). Gray lines every 5 stitches, black lines every 10.',
   'crochet.filet.open': 'Open',
   'crochet.filet.filled': 'Filled',

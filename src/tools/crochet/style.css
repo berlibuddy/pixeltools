@@ -66,6 +66,34 @@
   .legend-swatch-btn::after { content: ''; position: absolute; inset: -10px; }
   .legend-swatch-btn:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
   .legend-count { font-size: .85rem; font-weight: 600; white-space: nowrap; }
+  /* Nome del colore da toccare per cambiarlo (05/12): sembra testo, con una matitina accanto.
+     Zona da toccare più alta del testo (invisibile), come il quadratino. */
+  .legend-name-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    max-width: 100%;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .legend-name-btn::after { content: ''; position: absolute; inset: -10px 0; }
+  .legend-name-text { min-width: 0; overflow-wrap: anywhere; }
+  .legend-pen { flex-shrink: 0; font-size: .8rem; color: var(--muted); }
+  .legend-name-btn:hover .legend-name-text { text-decoration: underline dotted; text-underline-offset: 3px; }
+  .legend-name-btn:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
+  .legend-item.is-renaming { grid-column: 1 / -1; } /* mentre scrivi il nome la riga è larga: si legge tutto */
+  .legend-edit { flex: 1; min-width: 0; display: flex; gap: 6px; }
+  .legend-edit .legend-name-input { flex: 1; min-width: 0; width: auto; padding: 6px 8px; }
+  .legend-ok { flex-shrink: 0; }
+  @media (pointer: coarse) {
+    .legend-edit .legend-name-input, .legend-ok { min-height: 44px; }
+  }
   /* Indicatore di difficoltà ("Quanto è difficile?") — bianco e nero come l'area di lavoro */
   .cr-diff {
     margin: 16px 0;

@@ -95,6 +95,7 @@ export default {
   'crochet.edits.cells': { one: '{n} quadretto ritoccato', other: '{n} quadretti ritoccati' },
   'crochet.edits.changed': { one: '{n} colore cambiato', other: '{n} colori cambiati' },
   'crochet.edits.new': { one: '{n} colore nuovo', other: '{n} colori nuovi' },
+  'crochet.edits.named': { one: '{n} nome cambiato', other: '{n} nomi cambiati' },
   'crochet.edits.keep': '{list}: restano anche se cambi stile o colori.',
 
   // Quanto è difficile?
@@ -115,6 +116,10 @@ export default {
   'crochet.legend': 'Legenda filati',
   'crochet.legend.empty': 'La legenda apparirà qui.',
   'crochet.legend.code': 'Codice del colore {name}',
+  'crochet.legend.hint': 'Tocca un nome per scrivere quello del tuo filato (es. «Drops Paris 12»).',
+  'crochet.legend.rename': 'Cambia il nome di {name}',
+  'crochet.legend.nameLabel': 'Nome del colore',
+  'crochet.legend.ok': 'OK',
   'crochet.grid.hint': 'Le righe si contano dal basso (riga 1). Linee grigie ogni 5 punti, linee nere ogni 10.',
   'crochet.filet.open': 'Vuoto',
   'crochet.filet.filled': 'Pieno',
