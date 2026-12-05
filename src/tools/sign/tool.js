@@ -18,6 +18,11 @@
    const PDFJS_ASSETS = `${import.meta.env.BASE_URL}pdfjs-${pdfjs.version}/`;
    import './style.css';
    import view from './view.html?raw';
+   import { t, lang, addTexts } from '../../core/lingua.js';
+   import en from './testi/en.js';
+   import it from './testi/it.js';
+
+   addTexts({ en, it }); // i testi del tool: arrivano insieme al tool, prima della sua pagina
    
    export { view };
    
@@ -78,9 +83,11 @@
      /* ---------- 5a. Formati della data di oggi ---------- */
      const now = new Date();
      const pad2 = (n) => String(n).padStart(2, '0');
+     // Inglese: modo britannico (giorno prima del mese), come si scrive in Europa: 05/12/2026, 5 December 2026
+     const dateLocale = { it: 'it-IT', en: 'en-GB' }[lang] ?? lang;
      const dateOptions = [
-       now.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }), // 17/10/2026
-       now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }),    // 17 ottobre 2026
+       now.toLocaleDateString(dateLocale, { day: '2-digit', month: '2-digit', year: 'numeric' }), // 17/10/2026
+       now.toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' }),    // 17 ottobre 2026
        `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`,              // 2026-10-17
      ];
      dateFormat.replaceChildren(...dateOptions.map((d) => h('option', { value: d }, d)));
@@ -204,7 +211,7 @@
      /* ---------- 5d. Caricamento e anteprima del PDF (pdf.js) ---------- */
      setupDropzone($('#sign-dropzone'), async (files) => {
        const file = files.find(isPdf);
-       if (!file) { setStatus(status, '✖ Seleziona un file PDF.', 'error'); return; }
+       if (!file) { setStatus(status, t('sign.error.noPdf'), 'error'); return; }
        try {
          await loadPdf(file);
        } catch (err) {
@@ -217,7 +224,7 @@
        pdfjs.GlobalWorkerOptions.workerSrc = pdfjsWorker;
        const loadId = ++S.loadId;
        const isStale = () => loadId !== S.loadId; // nel frattempo è stato scelto un altro PDF?
-       setStatus(status, 'Apro il PDF…');
+       setStatus(status, t('sign.opening'));
    
        const bytes = new Uint8Array(await file.arrayBuffer());
        if (isStale()) return;
@@ -235,7 +242,7 @@
        } catch (err) {
          task.destroy(); // libera il worker anche quando il PDF non si apre
          if (isStale()) return;
-         throw new Error(err?.name === 'PasswordException' ? 'Il PDF è protetto da password.' : 'Impossibile leggere questo PDF.');
+         throw new Error(err?.name === 'PasswordException' ? t('sign.error.password') : t('sign.error.read'));
        }
        if (isStale()) { task.destroy(); return; } // arrivato tardi: l'utente ha già scelto un altro PDF
    
@@ -248,7 +255,7 @@
          pageIndex: 0, placements: [], viewports: new Map(), selectedId: null,
        });
    
-       fileLabel.textContent = `📄 ${file.name} · ${doc.numPages} pag.`;
+       fileLabel.textContent = t('sign.fileLabel', { name: file.name, n: doc.numPages });
        fileLabel.hidden = false;
        stageEmpty.hidden = true;
        pageWrap.hidden = false;
@@ -256,7 +263,7 @@
        await renderPage();
        if (isStale()) return;
        updateButtons();
-       setStatus(status, 'PDF caricato. Scegli Firma, Data o Testo e clicca sulla pagina.', 'info');
+       setStatus(status, t('sign.loaded'), 'info');
      }
    
      async function renderPage() {
@@ -319,7 +326,7 @@
            class: `placed${p.id === S.selectedId ? ' is-selected' : ''}`,
            dataset: { id: p.id },
            tabindex: 0,
-           'aria-label': p.type === 'signature' ? 'Firma' : `Testo: ${p.text}`,
+           'aria-label': p.type === 'signature' ? t('sign.item.signature') : t('sign.item.text', { text: p.text }),
          });
          el.style.left = `${p.x * k}px`;
          el.style.top = `${p.y * k}px`;
@@ -333,7 +340,7 @@
            el.style.color = p.color;
            el.append(p.text);
          }
-         el.append(h('button', { class: 'placed-del', type: 'button', 'data-del': '', 'aria-label': 'Elimina elemento' }, '×'));
+         el.append(h('button', { class: 'placed-del', type: 'button', 'data-del': '', 'aria-label': t('sign.item.delete') }, '×'));
          return el;
        }));
        updatePager();
@@ -342,7 +349,7 @@
      function updatePager() {
        const n = S.pdfjsDoc?.numPages || 0;
        const here = S.placements.filter((p) => p.page === S.pageIndex).length;
-       pageInfo.textContent = n ? `Pagina ${S.pageIndex + 1} / ${n}${here ? ` · ${here} elem.` : ''}` : '—';
+       pageInfo.textContent = n ? t('sign.pageInfo', { page: S.pageIndex + 1, total: n }) + (here ? t('sign.pageItems', { n: here }) : '') : '—';
        prevBtn.disabled = S.pageIndex <= 0;
        nextBtn.disabled = S.pageIndex >= n - 1;
      }
@@ -368,7 +375,7 @@
        let p;
    
        if (S.mode === 'signature') {
-         if (!S.signature) { setStatus(status, '✎ Prima disegna la firma nel riquadro a sinistra.', 'warn'); return; }
+         if (!S.signature) { setStatus(status, t('sign.needSignature'), 'warn'); return; }
          const w = Number(sigWidth.value);
          const hgt = w * S.signature.ratio;
          // ogni elemento conserva la SUA copia della firma
@@ -377,7 +384,7 @@
          p.y = clamp(p.y, 0, base.height - hgt);
        } else {
          const text = S.mode === 'date' ? dateFormat.value : textValue.value.trim();
-         if (!text) { setStatus(status, '✎ Scrivi prima il testo da inserire.', 'warn'); textValue.focus(); return; }
+         if (!text) { setStatus(status, t('sign.needText'), 'warn'); textValue.focus(); return; }
          const size = Number(fontSize.value);
          p = { type: 'text', text, size, color: inkSelect.value, x: cx, y: cy - size / 2 };
          p.x = clamp(p.x, 0, base.width - size);
@@ -390,7 +397,7 @@
        S.selectedId = p.id;
        renderOverlays();
        updateButtons();
-       setStatus(status, `✔ Elemento aggiunto (${S.placements.length} in totale). Trascinalo per spostarlo.`, 'success');
+       setStatus(status, t('sign.added', { n: S.placements.length }), 'success');
      }
    
      function removePlacement(id) {
@@ -477,7 +484,7 @@
        S.selectedId = null;
        renderOverlays();
        updateButtons();
-       setStatus(status, 'Tutti gli elementi sono stati rimossi.', 'info');
+       setStatus(status, t('sign.cleared'), 'info');
      });
    
      /* ---------- 5f. Esportazione con pdf-lib ---------- */
@@ -492,7 +499,7 @@
        try {
          doc = await PDFDocument.load(S.pdfBytes);
        } catch {
-         throw new Error('pdf-lib non riesce a modificare questo PDF (forse è protetto).');
+         throw new Error(t('sign.error.edit'));
        }
    
        const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -515,14 +522,14 @@
            try {
              page.drawText(p.text, { x, y, size: p.size, font, color: hexToRgb(p.color), rotate });
            } catch {
-             throw new Error(`Il testo "${p.text}" contiene caratteri non supportati dal font standard (es. emoji).`);
+             throw new Error(t('sign.error.chars', { text: p.text }));
            }
          }
        }
    
        const out = await doc.save();
-       downloadBlob(new Blob([out], { type: 'application/pdf' }), `${baseName(S.fileName)}_firmato.pdf`);
-       setStatus(status, `✔ PDF scaricato con ${S.placements.length} elementi inseriti.`, 'success');
+       downloadBlob(new Blob([out], { type: 'application/pdf' }), `${baseName(S.fileName)}${t('sign.fileSuffix')}.pdf`);
+       setStatus(status, t('sign.done', { n: S.placements.length }), 'success');
      }));
    
      /* ---------- 5g. Ridimensionamento finestra e visibilità ---------- */

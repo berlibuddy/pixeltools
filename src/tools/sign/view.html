@@ -1,83 +1,85 @@
-<!-- PixelTools — src/tools/sign/view.html · TOOL 2: FIRMA & ANNOTAZIONI -->
+<!-- PixelTools — src/tools/sign/view.html · TOOL 2: FIRMA & ANNOTAZIONI
+     I testi arrivano da testi/en.js e testi/it.js (data-t="chiave"): quelli scritti qui
+     sono solo l'inglese di partenza. -->
 <section class="workspace" id="tool-sign" data-tool="sign" hidden>
     <header class="ws-header">
-      <a class="btn btn-small ws-back" href="#">Tutti gli strumenti</a>
+      <a class="btn btn-small ws-back" href="#">All tools</a>
       <div>
-        <h2 tabindex="-1">Firma &amp; Annotazioni PDF</h2>
-        <p>Carica un PDF, scegli cosa inserire e clicca sulla pagina per posizionarlo.</p>
+        <h2 tabindex="-1" data-t="sign.heading">Sign &amp; Annotate PDF</h2>
+        <p data-t="sign.subtitle">Upload a PDF, choose what to add and click on the page to place it.</p>
       </div>
     </header>
   
     <div class="sign-layout">
       <!-- Colonna sinistra: controlli -->
       <aside class="panel sign-sidebar">
-        <h3 class="step-title"><span class="step-num">1</span> Carica il PDF</h3>
+        <h3 class="step-title"><span class="step-num">1</span> <span data-t="sign.step1">Upload the PDF</span></h3>
         <label class="dropzone dropzone-compact" id="sign-dropzone">
           <input type="file" accept="application/pdf,.pdf" class="sr-only">
-          <strong>Trascina o clicca</strong>
-          <span>un solo file PDF</span>
+          <strong data-t="sign.drop.title">Drop or click</strong>
+          <span data-t="sign.drop.text">one PDF file</span>
         </label>
         <p class="file-pill" id="sign-filename" hidden></p>
   
-        <h3 class="step-title"><span class="step-num">2</span> Cosa vuoi inserire?</h3>
-        <div class="segmented" role="radiogroup" aria-label="Tipo di elemento">
-          <label><input type="radio" name="sign-mode" value="signature" checked><span>✍ Firma</span></label>
-          <label><input type="radio" name="sign-mode" value="date"><span>📅 Data</span></label>
-          <label><input type="radio" name="sign-mode" value="text"><span>🔤 Testo</span></label>
+        <h3 class="step-title"><span class="step-num">2</span> <span data-t="sign.step2">What do you want to add?</span></h3>
+        <div class="segmented" role="radiogroup" aria-label="Item type" data-t-aria-label="sign.modes">
+          <label><input type="radio" name="sign-mode" value="signature" checked><span data-t="sign.mode.signature">✍ Signature</span></label>
+          <label><input type="radio" name="sign-mode" value="date"><span data-t="sign.mode.date">📅 Date</span></label>
+          <label><input type="radio" name="sign-mode" value="text"><span data-t="sign.mode.text">🔤 Text</span></label>
         </div>
   
         <!-- Pannello: firma -->
         <div class="mode-panel" data-mode="signature">
           <div class="sig-pad-wrap">
-            <canvas id="sig-pad" aria-label="Riquadro per disegnare la firma con mouse, dito o penna"></canvas>
-            <span class="sig-hint">Disegna qui la tua firma</span>
+            <canvas id="sig-pad" aria-label="Box to draw your signature with a mouse, finger or pen" data-t-aria-label="sign.pad"></canvas>
+            <span class="sig-hint" data-t="sign.pad.hint">Draw your signature here</span>
           </div>
           <div class="row">
-            <label class="field field-grow">Spessore tratto
+            <label class="field field-grow"><span data-t="sign.thickness">Stroke width</span>
               <input type="range" id="sig-thickness" min="1" max="8" value="3">
             </label>
-            <button class="btn btn-small" id="sig-clear" type="button">Cancella</button>
+            <button class="btn btn-small" id="sig-clear" type="button" data-t="sign.pad.clear">Clear</button>
           </div>
-          <label class="field">Larghezza sul PDF: <output id="sig-width-out">160 pt</output>
+          <label class="field"><span data-t="sign.width">Width on the PDF:</span> <output id="sig-width-out">160 pt</output>
             <input type="range" id="sig-width" min="60" max="350" value="160">
           </label>
         </div>
   
         <!-- Pannello: data -->
         <div class="mode-panel" data-mode="date" hidden>
-          <label class="field">Formato data (oggi)
+          <label class="field"><span data-t="sign.dateFormat">Date format (today)</span>
             <select id="date-format"></select>
           </label>
         </div>
   
         <!-- Pannello: testo -->
         <div class="mode-panel" data-mode="text" hidden>
-          <label class="field">Testo da inserire
-            <input type="text" id="text-value" maxlength="200" placeholder="Es. Letto e approvato">
+          <label class="field"><span data-t="sign.text">Text to add</span>
+            <input type="text" id="text-value" maxlength="200" placeholder="e.g. Read and approved" data-t-placeholder="sign.text.placeholder">
           </label>
         </div>
   
         <!-- Comune a data e testo -->
         <div class="mode-panel" data-mode="date text" hidden>
-          <label class="field">Dimensione testo: <output id="font-size-out">14 pt</output>
+          <label class="field"><span data-t="sign.fontSize">Text size:</span> <output id="font-size-out">14 pt</output>
             <input type="range" id="font-size" min="8" max="48" value="14">
           </label>
         </div>
   
-        <label class="field">Colore inchiostro
+        <label class="field"><span data-t="sign.ink">Ink color</span>
           <select id="ink-color">
-            <option value="#000000">Nero</option>
-            <option value="#1f3fbf">Blu</option>
-            <option value="#c0141c">Rosso</option>
+            <option value="#000000" data-t="sign.ink.black">Black</option>
+            <option value="#1f3fbf" data-t="sign.ink.blue">Blue</option>
+            <option value="#c0141c" data-t="sign.ink.red">Red</option>
           </select>
         </label>
   
-        <h3 class="step-title"><span class="step-num">3</span> Clicca sul PDF</h3>
-        <p class="hint">Trascina gli elementi per spostarli. Selezionane uno per cambiarne dimensione o colore; ✕ o tasto Canc per eliminarlo.</p>
+        <h3 class="step-title"><span class="step-num">3</span> <span data-t="sign.step3">Click on the PDF</span></h3>
+        <p class="hint" data-t="sign.hint">Drag items to move them. Select one to change its size or color; ✕ or the Delete key to remove it.</p>
   
         <div class="actions">
-          <button class="btn" type="button" id="sign-reset" disabled>Rimuovi tutto</button>
-          <button class="btn btn-primary" type="button" id="sign-export" disabled>Scarica PDF</button>
+          <button class="btn" type="button" id="sign-reset" disabled data-t="sign.reset">Remove all</button>
+          <button class="btn btn-primary" type="button" id="sign-export" disabled data-t="sign.export">Download PDF</button>
         </div>
         <p class="status" role="status" aria-live="polite"></p>
       </aside>
@@ -85,15 +87,15 @@
       <!-- Colonna destra: anteprima pagina -->
       <div class="panel sign-preview">
         <div class="pager">
-          <button class="btn btn-small" type="button" id="page-prev" aria-label="Pagina precedente" disabled>◀</button>
+          <button class="btn btn-small" type="button" id="page-prev" aria-label="Previous page" data-t-aria-label="sign.pagePrev" disabled>◀</button>
           <span id="page-info">—</span>
-          <button class="btn btn-small" type="button" id="page-next" aria-label="Pagina successiva" disabled>▶</button>
+          <button class="btn btn-small" type="button" id="page-next" aria-label="Next page" data-t-aria-label="sign.pageNext" disabled>▶</button>
         </div>
         <div class="stage">
-          <p class="stage-empty">Carica un PDF per vedere qui l'anteprima.</p>
+          <p class="stage-empty" data-t="sign.stage.empty">Upload a PDF to see the preview here.</p>
           <div class="page-wrap" hidden>
             <canvas id="pdf-canvas"></canvas>
-            <div class="overlay-layer" id="overlay-layer" aria-label="Pagina: clicca per posizionare l'elemento"></div>
+            <div class="overlay-layer" id="overlay-layer" aria-label="Page: click to place the item" data-t-aria-label="sign.overlay"></div>
           </div>
         </div>
       </div>
