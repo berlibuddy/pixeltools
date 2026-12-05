@@ -1,10 +1,12 @@
-<!-- PixelTools — src/tools/zip/view.html · TOOL 5: CREA ZIP -->
+<!-- PixelTools — src/tools/zip/view.html · TOOL 5: CREA ZIP
+     I testi arrivano da testi/en.js e testi/it.js (data-t="chiave"): quelli scritti qui
+     sono solo l'inglese di partenza. Il nome di partenza dell'archivio lo mette tool.js. -->
 <section class="workspace" id="tool-zip" data-tool="zip" hidden>
   <header class="ws-header">
-    <a class="btn btn-small ws-back" href="#">Tutti gli strumenti</a>
+    <a class="btn btn-small ws-back" href="#">All tools</a>
     <div>
-      <h2 tabindex="-1">Crea Archivio ZIP</h2>
-      <p>Aggiungi file o intere cartelle: la struttura delle cartelle viene mantenuta.</p>
+      <h2 tabindex="-1" data-t="zip.heading">Create ZIP Archive</h2>
+      <p data-t="zip.subtitle">Add files or whole folders: the folder structure is kept.</p>
     </div>
   </header>
 
@@ -12,34 +14,34 @@
     <label class="dropzone">
       <input type="file" multiple class="sr-only">
       <span class="dz-icon" aria-hidden="true">▲</span>
-      <strong>Trascina qui file o cartelle</strong>
-      <span>oppure clicca per scegliere i file</span>
+      <strong data-t="zip.drop.title">Drop files or folders here</strong>
+      <span data-t="zip.drop.text">or click to choose files</span>
     </label>
     <div class="actions actions-left">
       <label class="btn btn-small">
-        📁 Aggiungi cartella
+        <span data-t="zip.addFolder">📁 Add folder</span>
         <input type="file" id="zip-folder" webkitdirectory multiple class="sr-only">
       </label>
       <span class="hint" id="zip-summary"></span>
     </div>
 
-    <ol class="file-list" data-empty="Nessun file aggiunto." aria-label="File da archiviare"></ol>
+    <ol class="file-list" data-empty="No files added yet." data-t-empty="zip.list.empty" aria-label="Files to archive" data-t-aria-label="zip.list.label"></ol>
 
     <div class="options">
-      <label class="field">Nome archivio
-        <input type="text" id="zip-name" value="archivio" maxlength="80">
+      <label class="field"><span data-t="zip.name">Archive name</span>
+        <input type="text" id="zip-name" value="archive" maxlength="80">
       </label>
-      <label class="field">Compressione: <output id="zip-level-out">6</output>
+      <label class="field"><span data-t="zip.level">Compression:</span> <output id="zip-level-out">6</output>
         <input type="range" id="zip-level" min="0" max="9" value="6">
       </label>
     </div>
-    <p class="hint">0 = solo archivia (velocissimo) · 9 = massima compressione. Foto, video e PDF di solito non si riducono molto: sono già compressi.</p>
+    <p class="hint" data-t="zip.hint">0 = store only (fastest) · 9 = maximum compression. Photos, videos and PDFs usually don’t get much smaller: they’re already compressed.</p>
 
     <div class="progress" hidden><div class="progress-bar"></div></div>
 
     <div class="actions">
-      <button class="btn" type="button" data-action="clear">Svuota</button>
-      <button class="btn btn-primary" type="button" data-action="run" disabled>Crea ZIP</button>
+      <button class="btn" type="button" data-action="clear" data-t="zip.clear">Clear</button>
+      <button class="btn btn-primary" type="button" data-action="run" disabled data-t="zip.run">Create ZIP</button>
     </div>
     <p class="status" role="status" aria-live="polite"></p>
   </div>

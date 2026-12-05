@@ -10,6 +10,11 @@
    import { setStatus, runTask, setupDropzone, FileQueue } from '../../core/ui.js';
    import JSZip from 'jszip'; // libreria da npm (prima arrivava dalla CDN)
    import view from './view.html?raw';
+   import { t, addTexts } from '../../core/lingua.js';
+   import en from './testi/en.js';
+   import it from './testi/it.js';
+
+   addTexts({ en, it }); // i testi del tool: arrivano insieme al tool, prima della sua pagina
    
    export { view };
    
@@ -20,6 +25,7 @@
      const level = $('#zip-level');
      const levelOut = $('#zip-level-out');
      const nameInput = $('#zip-name');
+     nameInput.defaultValue = t('zip.defaultName'); // nome di partenza nella lingua scelta ("archive" / "archivio")
      const progress = $('.progress', ws);
      const bar = $('.progress-bar', ws);
    
@@ -27,7 +33,7 @@
        reorderable: false,
        onChange: (q) => {
          runBtn.disabled = q.size === 0;
-         summary.textContent = q.size ? `${q.size} file · ${formatBytes(q.totalBytes)}` : '';
+         summary.textContent = q.size ? t('zip.summary', { n: q.size, size: formatBytes(q.totalBytes) }) : '';
        },
      });
    
@@ -42,7 +48,7 @@
      });
    
      level.addEventListener('input', () => {
-       levelOut.textContent = level.value === '0' ? '0 (nessuna)' : level.value;
+       levelOut.textContent = level.value === '0' ? t('zip.level.none') : level.value;
      });
    
      $('[data-action="clear"]', ws).addEventListener('click', () => {
@@ -72,17 +78,17 @@
          },
          (meta) => { // callback di avanzamento
            bar.style.width = `${meta.percent.toFixed(0)}%`;
-           setStatus(status, `Compressione… ${meta.percent.toFixed(0)}%`);
+           setStatus(status, t('zip.progress', { p: meta.percent.toFixed(0) }));
          },
        );
    
        // Nome file sicuro: niente caratteri vietati, estensione .zip una sola volta
-       const safeName = (nameInput.value.trim() || 'archivio').replace(/[\\/:*?"<>|]+/g, '_').replace(/\.zip$/i, '');
+       const safeName = (nameInput.value.trim() || t('zip.defaultName')).replace(/[\\/:*?"<>|]+/g, '_').replace(/\.zip$/i, '');
        downloadBlob(blob, `${safeName}.zip`);
    
        const ratio = Math.round((1 - blob.size / queue.totalBytes) * 100);
        setStatus(status,
-         `✔ Archivio creato: ${queue.size} file · ${formatBytes(queue.totalBytes)} → ${formatBytes(blob.size)}${ratio > 0 ? ` (−${ratio}%)` : ''}.`,
+         t('zip.done', { n: queue.size, before: formatBytes(queue.totalBytes), after: formatBytes(blob.size), saved: ratio > 0 ? ` (−${ratio}%)` : '' }),
          'success');
      }));
    }
