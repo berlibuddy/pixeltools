@@ -23,11 +23,14 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'src/tools/credits/licenses.json');
 const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
 
+// Le NOTE sono scritte in più lingue: qui c'è solo la CHIAVE, le frasi stanno in
+// src/tools/credits/testi/en.js e it.js (es. 'credits.note.jszip'). Lo stesso per
+// nameKey / licenseKey (nomi e licenze scritti da noi, non dal pacchetto).
 // Codice di altri che una libreria contiene già al suo interno (scritto nei suoi file).
 const NOTES = {
-  'pdf-lib': 'Contiene codice derivato da: PDFKit (MIT, © 2014 Devon Govett), base64-arraybuffer (MIT, © 2012 Niklas von Hertzen), XPDF (Apache 2.0, © 1996-2003 Glyph & Cog, LLC), pdf.js (Apache 2.0, © 2012 Mozilla Foundation).',
-  jszip: 'Licenza doppia (MIT oppure GPLv3): PixelTools la usa con la licenza MIT. Contiene già al suo interno pako e gli altri piccoli pacchetti elencati qui.',
-  'pdfjs-dist': 'Usiamo la versione "legacy" (più compatibile con i browser), che contiene anche core-js (vedi sotto).',
+  'pdf-lib': 'credits.note.pdfLib',
+  jszip: 'credits.note.jszip',
+  'pdfjs-dist': 'credits.note.pdfjs',
 };
 // Licenze scelte quando un pacchetto ne offre più di una
 const CHOSEN = { jszip: 'MIT' };
@@ -114,7 +117,7 @@ if (cj) {
   items.push({
     name: 'core-js', version: cj[1], license: 'MIT', copyright,
     url: 'https://github.com/zloirock/core-js',
-    note: 'Incluso dentro pdf.js "legacy" (non è installato a parte).',
+    note: 'credits.note.coreJs',
     text: MIT_TEXT(`Copyright ${copyright.replace(/^©\s*/, '© ')}`),
   });
 } else {
@@ -126,36 +129,34 @@ const PDFJS = path.join(ROOT, 'node_modules/pdfjs-dist');
 const PDFJS_VERSION = JSON.parse(fs.readFileSync(path.join(PDFJS, 'package.json'), 'utf8')).version;
 const PDFJS_EXTRAS = [
   {
-    name: 'Decodificatore JBIG2 (PDFium)', license: 'BSD-3-Clause + Apache-2.0',
+    name: 'Decodificatore JBIG2 (PDFium)', nameKey: 'credits.name.jbig2', license: 'BSD-3-Clause + Apache-2.0',
     files: ['wasm/LICENSE_JBIG2', 'wasm/LICENSE_PDFJS_JBIG2'],
     url: 'https://pdfium.googlesource.com/pdfium/',
-    note: 'Legge le immagini JBIG2 dei PDF scansionati (anteprima della Firma). Versione JavaScript preparata da Mozilla per pdf.js.',
+    note: 'credits.note.jbig2',
   },
   {
     name: 'OpenJPEG', license: 'BSD-2-Clause',
     files: ['wasm/LICENSE_OPENJPEG', 'wasm/LICENSE_PDFJS_OPENJPEG'],
     url: 'https://github.com/uclouvain/openjpeg',
-    note: 'Legge le immagini JPEG 2000 dei PDF (anteprima della Firma). Versione JavaScript preparata da Mozilla per pdf.js.',
+    note: 'credits.note.openjpeg',
   },
   {
-    name: 'Font standard Foxit (PDFium)', license: 'BSD-3-Clause',
+    name: 'Font standard Foxit (PDFium)', nameKey: 'credits.name.foxit', license: 'BSD-3-Clause',
     files: ['standard_fonts/LICENSE_FOXIT'],
     url: 'https://pdfium.googlesource.com/pdfium/',
-    note: 'Times, Courier, Symbol, ZapfDingbats… per i PDF che non includono questi font.',
+    note: 'credits.note.foxit',
   },
   {
-    name: 'Liberation Sans', version: '1.07.4', license: 'GPL-2.0 con eccezione per i font',
+    name: 'Liberation Sans', version: '1.07.4', license: 'GPL-2.0 con eccezione per i font', licenseKey: 'credits.license.liberation',
     files: ['standard_fonts/LICENSE_LIBERATION'],
     url: `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/standard_fonts/`,
-    note: 'Sostituisce Helvetica/Arial nei PDF che non includono il font. Licenza GPL v2 con eccezione per i font '
-      + '(usarli per mostrare un documento non rende GPL il documento). Distribuiti senza modifiche: '
-      + 'i file originali sono al link "Sito del progetto"; progetto: https://github.com/liberationfonts/liberation-fonts',
+    note: 'credits.note.liberation',
   },
   {
     name: 'Adobe CMap', license: 'BSD-3-Clause',
     files: ['cmaps/LICENSE'],
     url: 'https://github.com/adobe-type-tools/cmap-resources',
-    note: 'Tabelle per mostrare il testo cinese, giapponese e coreano.',
+    note: 'credits.note.cmap',
   },
 ];
 // Controllo: se un aggiornamento di pdf.js cambia questi file, lo script lo dice (crediti da rivedere)
@@ -173,11 +174,14 @@ for (const extra of PDFJS_EXTRAS) {
     .join('\n\n────────────────────────────────────────\n\n');
   items.push({
     name: extra.name,
+    ...(extra.nameKey && { nameKey: extra.nameKey }),
     version: extra.version ?? `pdfjs-dist ${PDFJS_VERSION}`,
     license: extra.license,
+    ...(extra.licenseKey && { licenseKey: extra.licenseKey }),
     copyright: copyrightLine(text),
     url: extra.url,
-    note: `${extra.note} (file inclusi in pdfjs-dist ${PDFJS_VERSION})`,
+    note: extra.note,
+    pdfjsFiles: PDFJS_VERSION, // la pagina aggiunge "(file inclusi in pdfjs-dist …)" nella lingua scelta
     text,
   });
 }

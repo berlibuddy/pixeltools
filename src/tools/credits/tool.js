@@ -10,24 +10,32 @@
    import licenses from './licenses.json';
    import './style.css';
    import view from './view.html?raw';
+   import { t, addTexts } from '../../core/lingua.js';
+   import en from './testi/en.js';
+   import it from './testi/it.js';
+
+   addTexts({ en, it }); // i testi della pagina (le licenze restano nella loro lingua originale)
 
    export { view };
 
    export function init(ws) {
-     const card = (it) => h('article', { class: 'credit' },
-       h('h4', {}, it.name, ' ', h('span', { class: 'credit-version' }, /^\d/.test(it.version) ? `v${it.version}` : it.version)),
+     // licenses.json (npm run crediti) ha le CHIAVI delle frasi scritte da noi: note, nameKey, licenseKey
+     const note = (item) => (item.note ? t(item.note) : '')
+       + (item.pdfjsFiles ? t('credits.note.pdfjsFiles', { version: item.pdfjsFiles }) : '');
+     const card = (item) => h('article', { class: 'credit' },
+       h('h4', {}, item.nameKey ? t(item.nameKey) : item.name, ' ', h('span', { class: 'credit-version' }, /^\d/.test(item.version) ? `v${item.version}` : item.version)),
        h('p', { class: 'credit-meta' },
-         h('span', { class: 'tag' }, it.license),
-         it.copyright && h('span', {}, it.copyright),
+         h('span', { class: 'tag' }, item.licenseKey ? t(item.licenseKey) : item.license),
+         item.copyright && h('span', {}, item.copyright),
        ),
-       it.note && h('p', { class: 'hint' }, it.note),
-       it.url && h('a', { href: it.url, target: '_blank', rel: 'noopener noreferrer' }, 'Sito del progetto ↗'),
+       note(item) && h('p', { class: 'hint' }, note(item)),
+       item.url && h('a', { href: item.url, target: '_blank', rel: 'noopener noreferrer' }, t('credits.website')),
        h('details', {},
-         h('summary', {}, 'Mostra licenza'),
-         h('pre', {}, it.text), // testo semplice (textContent): sicuro
+         h('summary', {}, t('credits.showLicense')),
+         h('pre', {}, item.text), // testo semplice (textContent): sicuro
        ),
      );
 
-     $('#credits-main', ws).append(...licenses.filter((it) => it.main).map(card));
-     $('#credits-deps', ws).append(...licenses.filter((it) => !it.main).map(card));
+     $('#credits-main', ws).append(...licenses.filter((item) => item.main).map(card));
+     $('#credits-deps', ws).append(...licenses.filter((item) => !item.main).map(card));
    }
