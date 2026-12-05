@@ -12,6 +12,11 @@
    import { setStatus, runTask, setupDropzone } from '../../core/ui.js';
    import './style.css';
    import view from './view.html?raw';
+   import { t, addTexts } from '../../core/lingua.js';
+   import en from './testi/en.js';
+   import it from './testi/it.js';
+
+   addTexts({ en, it }); // i testi del tool: arrivano insieme al tool, prima della sua pagina
    
    export { view };
    
@@ -221,8 +226,8 @@
          for (let x = 0; x < W; x++) {
            const i = y * W + x;
            if (!visible(alpha, i)) continue;
-           const t = amp ? ((BAYER[y % 4][x % 4] + 0.5) / 16 - 0.5) * amp : 0;
-           out[i] = nearestColor(pal, rgb[i * 3] + t, rgb[i * 3 + 1] + t, rgb[i * 3 + 2] + t);
+           const bias = amp ? ((BAYER[y % 4][x % 4] + 0.5) / 16 - 0.5) * amp : 0; // (mai chiamarla t: è la funzione dei testi)
+           out[i] = nearestColor(pal, rgb[i * 3] + bias, rgb[i * 3 + 1] + bias, rgb[i * 3 + 2] + bias);
          }
        }
        return out;
@@ -256,9 +261,9 @@
          const cell = clamp(Math.round(Number(cellIn.value) || 1), 1, 64);
          const g = S.grid && S.grid.size === cell ? S.grid : { ox: 0, oy: 0 };
          ({ W, H, rgb, alpha } = sampleCenters(S.src, cell, g.ox, g.oy));
-         if (W < 1 || H < 1) { setStatus(status, '⚠ Pixel troppo grande per questa immagine.', 'warn'); return null; }
+         if (W < 1 || H < 1) { setStatus(status, t('pixel.error.cellTooBig'), 'warn'); return null; }
          if (W > MAX_SIDE || H > MAX_SIDE) {
-           setStatus(status, `⚠ Griglia troppo grande (${W} × ${H}). Aumenta la grandezza del pixel o usa "Rileva in automatico".`, 'warn');
+           setStatus(status, t('pixel.error.gridTooBig', { w: W, h: H }), 'warn');
            return null;
          }
        }
@@ -327,7 +332,7 @@
    
      function renderInfo(A) {
        const used = A.counts.filter((c) => c > 0).length;
-       info.textContent = `${A.W} × ${A.H} pixel · ${used} colori`;
+       info.textContent = t('pixel.info', { w: A.W, h: A.H, n: used });
        heightOut.textContent = String(A.H);
        gridOut.textContent = `${A.W} × ${A.H}`;
        updateOutSize();
@@ -339,7 +344,7 @@
            const hex = toHex(...c);
            const swatch = h('span');
            swatch.style.background = hex; // così (e non con style="…") la CSP lo permette
-           return h('li', { class: 'px-swatch', title: `${hex} · ${n} pixel` }, swatch, hex);
+           return h('li', { class: 'px-swatch', title: t('pixel.swatch', { hex, n }) }, swatch, hex);
          }));
      }
    
@@ -361,12 +366,12 @@
        const g = detectPixelSize(S.src);
        if (!g) {
          S.grid = null;
-         detectInfo.textContent = 'Non sembra pixel art ingrandita: imposta la grandezza a mano.';
+         detectInfo.textContent = t('pixel.detect.none');
          return;
        }
        S.grid = g;
        cellIn.value = g.size;
-       detectInfo.textContent = `Rilevato: 1 pixel = ${g.size} px`;
+       detectInfo.textContent = t('pixel.detect.found', { size: g.size });
      }
    
      /* ---------- 10d. Controlli ---------- */
@@ -389,9 +394,9 @@
      /* ---------- 10e. Caricamento ---------- */
      setupDropzone($('#px-dropzone'), async (files) => {
        const file = files.find(isImage);
-       if (!file) { setStatus(status, '✖ Seleziona un\'immagine (JPG, PNG, WebP…).', 'error'); return; }
+       if (!file) { setStatus(status, t('pixel.error.noImage'), 'error'); return; }
        try {
-         setStatus(status, 'Leggo l\'immagine…');
+         setStatus(status, t('pixel.reading'));
          // Niente sfondo: la trasparenza dei PNG resta (serve per il contorno e per gli sprite)
          const c = await fileToCanvas(file, { maxSide: 2048 });
          S.src = c.getContext('2d').getImageData(0, 0, c.width, c.height);
@@ -404,13 +409,13 @@
          S.grid = null;
          detectBtn.disabled = false;
          detectInfo.textContent = '';
-         fileLabel.textContent = `🖼 ${file.name} · ${S.src.width}×${S.src.height} px`;
+         fileLabel.textContent = t('pixel.fileLabel', { name: file.name, w: S.src.width, h: S.src.height });
          fileLabel.hidden = false;
          stageEmpty.hidden = true;
          canvas.hidden = false;
          setStatus(status, S.hasAlpha
-           ? '✔ Pronto. L\'immagine ha lo sfondo trasparente: puoi aggiungere il contorno.'
-           : '✔ Pronto. Cambia dimensione e palette: l\'anteprima si aggiorna da sola.', 'success');
+           ? t('pixel.ready.alpha')
+           : t('pixel.ready'), 'success');
          if (S.mode === 'clean') runDetect();
          regenerate();
        } catch (err) {
@@ -425,8 +430,8 @@
        const out = artToCanvas(S.art, s);
        const blob = await canvasToBlob(out, 'image/png');
        out.width = out.height = 0;
-       downloadBlob(blob, `${baseName(S.fileName) || 'immagine'}_pixelart_x${s}.png`);
-       setStatus(status, `✔ PNG scaricato: ${S.art.W * s} × ${S.art.H * s} px (${formatBytes(blob.size)}).`, 'success');
+       downloadBlob(blob, `${baseName(S.fileName) || t('pixel.fileFallback')}_pixelart_x${s}.png`);
+       setStatus(status, t('pixel.done', { w: S.art.W * s, h: S.art.H * s, size: formatBytes(blob.size) }), 'success');
      }));
    
      /* ---------- 10g. Ridimensionamento e visibilità ---------- */

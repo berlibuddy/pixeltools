@@ -1,0 +1,66 @@
+/* Foto in Pixel Art — testi in INGLESE (lingua principale).
+   Parole come le grandi app di pixel art (Aseprite, Lospec, Pixel It): "Palette", "Dithering", "Scale".
+   Ogni frase nuova va scritta qui E in it.js, poi: npm run testi */
+export default {
+  'pixel.subtitle': 'Turn a photo into pixel art, or clean up "messy" pixel art made with AI.',
+  // Passo 1
+  'pixel.step1': 'Your image',
+  'pixel.drop.title': 'Drop or click',
+  'pixel.drop.text': 'JPG, PNG (transparent too) or WebP',
+  'pixel.fileLabel': '🖼 {name} · {w}×{h} px',
+  // Passo 2
+  'pixel.step2': 'What do you want to do?',
+  'pixel.modes': 'Mode',
+  'pixel.mode.photo': 'Photo → pixel art',
+  'pixel.mode.photo.desc': 'Shrinks it and reduces the colors',
+  'pixel.mode.clean': 'Clean up AI pixel art',
+  'pixel.mode.clean.desc': 'Snaps it to the grid and cleans up the colors',
+  // Passo 3
+  'pixel.step3': 'Size',
+  'pixel.width': 'Width (pixels)',
+  'pixel.height': 'Height (pixels)',
+  'pixel.cell': 'Size of one pixel (px)',
+  'pixel.grid': 'Grid found',
+  'pixel.detect': 'Auto-detect',
+  'pixel.detect.none': 'This doesn’t look like upscaled pixel art: set the size by hand.',
+  'pixel.detect.found': 'Detected: 1 pixel = {size} px',
+  // Passo 4
+  'pixel.step4': 'Colors & style',
+  'pixel.palette': 'Palette',
+  'pixel.palette.auto': 'Automatic (from the image’s colors)',
+  'pixel.palette.gameboy': 'Game Boy · 4 greens',
+  'pixel.palette.pico8': 'PICO-8 · 16 colors',
+  'pixel.palette.endesga32': 'Endesga 32 · 32 colors',
+  'pixel.palette.bw': 'Black & white · 2 colors',
+  'pixel.colors': 'Number of colors:',
+  'pixel.dither': 'Dithering (dot pattern)',
+  'pixel.dither.none': 'None · solid colors',
+  'pixel.dither.bayer': 'Ordered · retro look',
+  'pixel.dither.fs': 'Diffused · smoother',
+  'pixel.outline': 'Dark outline around the subject',
+  'pixel.outline.note': '(transparent background only)',
+  // Passo 5
+  'pixel.step5': 'Download',
+  'pixel.scale': 'Scale',
+  'pixel.scale.original': '×1 · original',
+  'pixel.outSize': 'Final size',
+  'pixel.download': 'Download PNG',
+  // Anteprima
+  'pixel.preview': 'Preview',
+  'pixel.info': { one: '{w} × {h} pixels · {n} color', other: '{w} × {h} pixels · {n} colors' },
+  'pixel.stage.empty': 'Upload an image to see the pixel art here.',
+  'pixel.canvas': 'Pixel art preview',
+  'pixel.gridToggle': 'Show the pixel grid',
+  'pixel.used': 'Palette used',
+  'pixel.used.empty': 'The palette will appear here.',
+  'pixel.swatch': { one: '{hex} · {n} pixel', other: '{hex} · {n} pixels' },
+  // Messaggi
+  'pixel.error.cellTooBig': '⚠ Pixel too big for this image.',
+  'pixel.error.gridTooBig': '⚠ Grid too big ({w} × {h}). Increase the pixel size or use "Auto-detect".',
+  'pixel.error.noImage': '✖ Choose an image (JPG, PNG, WebP…).',
+  'pixel.reading': 'Reading the image…',
+  'pixel.ready.alpha': '✔ Ready. The image has a transparent background: you can add the outline.',
+  'pixel.ready': '✔ Ready. Change the size and palette: the preview updates by itself.',
+  'pixel.done': '✔ PNG downloaded: {w} × {h} px ({size}).',
+  'pixel.fileFallback': 'image',
+};

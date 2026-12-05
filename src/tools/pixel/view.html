@@ -1,38 +1,40 @@
-<!-- PixelTools — src/tools/pixel/view.html · TOOL 7: FOTO IN PIXEL ART -->
+<!-- PixelTools — src/tools/pixel/view.html · TOOL 7: FOTO IN PIXEL ART
+     I testi arrivano da testi/en.js e testi/it.js (data-t="chiave"): quelli scritti qui
+     sono solo l'inglese di partenza. -->
   <section class="workspace" id="tool-pixel" data-tool="pixel" hidden>
     <header class="ws-header">
-      <a class="btn btn-small ws-back" href="#">Tutti gli strumenti</a>
+      <a class="btn btn-small ws-back" href="#">All tools</a>
       <div>
-        <h2 tabindex="-1">Foto in Pixel Art</h2>
-        <p>Trasforma una foto in pixel art, oppure ripulisci la pixel art "sporca" fatta con l'AI.</p>
+        <h2 tabindex="-1" data-t="tool.pixel.name">Photo to Pixel Art</h2>
+        <p data-t="pixel.subtitle">Turn a photo into pixel art, or clean up "messy" pixel art made with AI.</p>
       </div>
     </header>
 
     <div class="tool-layout">
       <!-- Colonna sinistra: controlli -->
       <aside class="panel tool-sidebar">
-        <h3 class="step-title"><span class="step-num">1</span> La tua immagine</h3>
+        <h3 class="step-title"><span class="step-num">1</span> <span data-t="pixel.step1">Your image</span></h3>
         <label class="dropzone dropzone-compact" id="px-dropzone">
           <input type="file" accept="image/*" class="sr-only">
-          <strong>Trascina o clicca</strong>
-          <span>JPG, PNG (anche trasparente) o WebP</span>
+          <strong data-t="pixel.drop.title">Drop or click</strong>
+          <span data-t="pixel.drop.text">JPG, PNG (transparent too) or WebP</span>
         </label>
         <p class="file-pill" id="px-filename" hidden></p>
 
-        <h3 class="step-title"><span class="step-num">2</span> Cosa vuoi fare?</h3>
-        <div class="choice-list" role="radiogroup" aria-label="Modalità">
-          <label><input type="radio" name="px-mode" value="photo" checked><span><strong>Foto → pixel art</strong><small>Rimpicciolisce e riduce i colori</small></span></label>
-          <label><input type="radio" name="px-mode" value="clean"><span><strong>Ripulisci pixel art AI</strong><small>Riallinea alla griglia e pulisce i colori</small></span></label>
+        <h3 class="step-title"><span class="step-num">2</span> <span data-t="pixel.step2">What do you want to do?</span></h3>
+        <div class="choice-list" role="radiogroup" aria-label="Mode" data-t-aria-label="pixel.modes">
+          <label><input type="radio" name="px-mode" value="photo" checked><span><strong data-t="pixel.mode.photo">Photo → pixel art</strong><small data-t="pixel.mode.photo.desc">Shrinks it and reduces the colors</small></span></label>
+          <label><input type="radio" name="px-mode" value="clean"><span><strong data-t="pixel.mode.clean">Clean up AI pixel art</strong><small data-t="pixel.mode.clean.desc">Snaps it to the grid and cleans up the colors</small></span></label>
         </div>
 
-        <h3 class="step-title"><span class="step-num">3</span> Dimensione</h3>
+        <h3 class="step-title"><span class="step-num">3</span> <span data-t="pixel.step3">Size</span></h3>
         <!-- Foto: larghezza in pixel -->
         <div class="tech-panel" data-show="photo">
           <div class="field-row">
-            <label class="field">Larghezza (pixel)
+            <label class="field"><span data-t="pixel.width">Width (pixels)</span>
               <input type="number" id="px-width" min="8" max="256" step="1" value="64">
             </label>
-            <div class="field">Altezza (pixel)
+            <div class="field"><span data-t="pixel.height">Height (pixels)</span>
               <output id="px-height" class="readout">—</output>
             </div>
           </div>
@@ -40,62 +42,62 @@
         <!-- Ripulisci: dimensione di un "pixel" dell'immagine AI -->
         <div class="tech-panel" data-show="clean" hidden>
           <div class="field-row">
-            <label class="field">Grandezza di un pixel (px)
+            <label class="field"><span data-t="pixel.cell">Size of one pixel (px)</span>
               <input type="number" id="px-cell" min="1" max="64" step="1" value="8">
             </label>
-            <div class="field">Griglia trovata
+            <div class="field"><span data-t="pixel.grid">Grid found</span>
               <output id="px-grid" class="readout">—</output>
             </div>
           </div>
           <div class="row">
-            <button class="btn btn-small" type="button" id="px-detect" disabled>Rileva in automatico</button>
+            <button class="btn btn-small" type="button" id="px-detect" disabled data-t="pixel.detect">Auto-detect</button>
             <span class="hint" id="px-detect-info"></span>
           </div>
         </div>
 
-        <h3 class="step-title"><span class="step-num">4</span> Colori e stile</h3>
-        <label class="field">Palette
+        <h3 class="step-title"><span class="step-num">4</span> <span data-t="pixel.step4">Colors &amp; style</span></h3>
+        <label class="field"><span data-t="pixel.palette">Palette</span>
           <select id="px-palette">
-            <option value="auto">Automatica (dai colori dell'immagine)</option>
-            <option value="gameboy">Game Boy · 4 verdi</option>
-            <option value="pico8">PICO-8 · 16 colori</option>
-            <option value="endesga32">Endesga 32 · 32 colori</option>
-            <option value="bw">Bianco e nero · 2 colori</option>
+            <option value="auto" data-t="pixel.palette.auto">Automatic (from the image’s colors)</option>
+            <option value="gameboy" data-t="pixel.palette.gameboy">Game Boy · 4 greens</option>
+            <option value="pico8" data-t="pixel.palette.pico8">PICO-8 · 16 colors</option>
+            <option value="endesga32" data-t="pixel.palette.endesga32">Endesga 32 · 32 colors</option>
+            <option value="bw" data-t="pixel.palette.bw">Black &amp; white · 2 colors</option>
           </select>
         </label>
         <div class="tech-panel" id="px-colors-panel">
-          <label class="field">Numero di colori: <output id="px-colors-out">16</output>
+          <label class="field"><span data-t="pixel.colors">Number of colors:</span> <output id="px-colors-out">16</output>
             <input type="range" id="px-colors" min="2" max="32" value="16">
           </label>
         </div>
         <div class="tech-panel" data-show="photo">
-          <label class="field">Dithering (retinatura a puntini)
+          <label class="field"><span data-t="pixel.dither">Dithering (dot pattern)</span>
             <select id="px-dither">
-              <option value="none">Nessuno · colori pieni</option>
-              <option value="bayer">Ordinato · stile retrò</option>
-              <option value="fs">Diffuso · più sfumato</option>
+              <option value="none" data-t="pixel.dither.none">None · solid colors</option>
+              <option value="bayer" data-t="pixel.dither.bayer">Ordered · retro look</option>
+              <option value="fs" data-t="pixel.dither.fs">Diffused · smoother</option>
             </select>
           </label>
         </div>
-        <label class="checkbox"><input type="checkbox" id="px-outline" disabled> Contorno scuro attorno al soggetto <small class="hint">(solo con sfondo trasparente)</small></label>
+        <label class="checkbox"><input type="checkbox" id="px-outline" disabled> <span data-t="pixel.outline">Dark outline around the subject</span> <small class="hint" data-t="pixel.outline.note">(transparent background only)</small></label>
 
-        <h3 class="step-title"><span class="step-num">5</span> Scarica</h3>
+        <h3 class="step-title"><span class="step-num">5</span> <span data-t="pixel.step5">Download</span></h3>
         <div class="field-row">
-          <label class="field">Ingrandimento
+          <label class="field"><span data-t="pixel.scale">Scale</span>
             <select id="px-scale">
-              <option value="1">×1 · originale</option>
+              <option value="1" data-t="pixel.scale.original">×1 · original</option>
               <option value="2">×2</option>
               <option value="4">×4</option>
               <option value="8" selected>×8</option>
               <option value="16">×16</option>
             </select>
           </label>
-          <div class="field">Dimensione finale
+          <div class="field"><span data-t="pixel.outSize">Final size</span>
             <output id="px-out-size" class="readout">—</output>
           </div>
         </div>
         <div class="actions">
-          <button class="btn btn-primary" type="button" id="px-download" disabled>Scarica PNG</button>
+          <button class="btn btn-primary" type="button" id="px-download" disabled data-t="pixel.download">Download PNG</button>
         </div>
         <p class="status" role="status" aria-live="polite"></p>
       </aside>
@@ -103,16 +105,16 @@
       <!-- Colonna destra: anteprima -->
       <div class="panel cr-preview">
         <div class="cr-preview-head">
-          <h3>Anteprima</h3>
+          <h3 data-t="pixel.preview">Preview</h3>
           <span class="cr-info" id="px-info">—</span>
         </div>
         <div class="stage cr-stage px-stage">
-          <p class="stage-empty">Carica un'immagine per vedere qui la pixel art.</p>
-          <canvas id="px-canvas" hidden aria-label="Anteprima pixel art"></canvas>
+          <p class="stage-empty" data-t="pixel.stage.empty">Upload an image to see the pixel art here.</p>
+          <canvas id="px-canvas" hidden aria-label="Pixel art preview" data-t-aria-label="pixel.canvas"></canvas>
         </div>
-        <label class="checkbox"><input type="checkbox" id="px-grid-toggle"> Mostra la griglia dei pixel</label>
-        <h3 class="cr-legend-title">Palette usata</h3>
-        <ul class="px-palette" id="px-swatches" data-empty="La palette apparirà qui."></ul>
+        <label class="checkbox"><input type="checkbox" id="px-grid-toggle"> <span data-t="pixel.gridToggle">Show the pixel grid</span></label>
+        <h3 class="cr-legend-title" data-t="pixel.used">Palette used</h3>
+        <ul class="px-palette" id="px-swatches" data-empty="The palette will appear here." data-t-empty="pixel.used.empty"></ul>
       </div>
     </div>
   </section>
