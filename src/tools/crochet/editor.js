@@ -7,6 +7,7 @@
      (come nelle app di disegno). Se il primo dito aveva già colorato, torna tutto com'era.
    - Annulla / Ripeti (anche Ctrl+Z, Ctrl+Y, Ctrl+Maiusc+Z), zoom − / +
    - Colori: tocchi un quadratino per sceglierlo, "Cambia colore", "+ Nuovo colore"
+     (09/12: con il selettore nostro, color-picker.js; il colore cambia solo con OK)
    Lo schema (P) è lo stesso oggetto che usano anteprima, legenda, PNG e PDF:
    P = { W, H, cells: Uint8Array, palette: [{ r, g, b, hex, letter, name, ink, count }], tech }
    RITOCCHI "A STRATO" (28/11): l'editor non salva lo schema intero ma i RITOCCHI
@@ -21,8 +22,10 @@
 import { $, h } from '../../core/dom.js';
 import { luma, toHex, parseHex } from '../../core/pixel-engine.js';
 import { t } from '../../core/lingua.js';
+import { createColorPicker } from './color-picker.js';
 
 const HISTORY_MAX = 100;
+const NEW_COLOR = '#5BB8FF'; // colore di partenza di "+ Nuovo colore" (come prima)
 /* Una frase per strumento: si legge solo quella che serve (più facile da capire) */
 const TOOL_HINTS = {
   pencil: () => t('crochet.tool.pencil.hint'),
@@ -87,10 +90,9 @@ export function createEditor(ws, opts) {
   const paletteEl = $('#cr-palette');
   const undoBtn = $('#cr-undo');
   const redoBtn = $('#cr-redo');
-  const colorEdit = $('#cr-color-edit');
-  const colorAdd = $('#cr-color-add');
-  const colorEditLabel = $('#cr-color-edit-label');
-  const colorAddLabel = $('#cr-color-add-label');
+  const colorEditBtn = $('#cr-color-edit-btn');
+  const colorAddBtn = $('#cr-color-add-btn');
+  const picker = createColorPicker($('#cr-picker-host'));
   const toolHint = $('#cr-tool-hint');
 
   // saved = l'ultimo stato messo nella storia: serve a registrare anche i cambi di impostazioni
@@ -135,8 +137,9 @@ export function createEditor(ws, opts) {
     const P = getPattern();
     if (!P) return;
     const filet = P.tech === 'filet'; // nel Filet ci sono solo pieno e vuoto
-    colorEditLabel.hidden = filet;
-    colorAddLabel.hidden = filet || P.palette.length >= letters.length;
+    colorEditBtn.hidden = filet;
+    colorAddBtn.hidden = filet || P.palette.length >= letters.length;
+    if (filet) picker.close({ back: false });
   }
 
   /** Annulla / Ripeti: vale per i ritocchi E per i cambi di impostazioni (stile, colori…) */
@@ -165,32 +168,47 @@ export function createEditor(ws, opts) {
       b.style.color = c.ink;
       return b;
     }));
-    colorEdit.value = P.palette[E.active].hex.toLowerCase();
     updateButtons();
   }
 
-  // "Cambia colore": il colore attivo cambia mentre muovi il selettore, la storia si scrive alla fine
-  colorEditLabel.addEventListener('pointerdown', () => { if (E.on) begin(); });
-  colorEdit.addEventListener('input', () => {
+  /* "Cambia colore" e "+ Nuovo colore" aprono il selettore nostro; ritoccando lo stesso
+     bottone si chiude. Lo schema cambia solo con "OK, usa questo colore", e allora va
+     nella storia (Annulla lo toglie). Al momento dell'OK si ricontrolla tutto: editor
+     acceso, schema e colore ancora esistenti (regola del bug del 26/11). */
+  const toggle = (btn, open) => {
+    if (picker.isOpen() && btn.getAttribute('aria-expanded') === 'true') picker.close();
+    else open();
+  };
+  colorEditBtn.addEventListener('click', () => toggle(colorEditBtn, () => {
     const P = current();
-    if (!P) return;
-    if (!E.pending) begin(); // tastiera: il selettore si apre senza pointerdown
-    if (!P.palette[E.active]) return;
-    layers.recolor(E.active, colorEdit.value);
-    redraw();
-    renderPalette();
-  });
-  colorEdit.addEventListener('change', () => { if (E.on) end(); else E.pending = null; });
-
-  // "+ Nuovo colore": scegli il colore e diventa quello attivo
-  colorAdd.addEventListener('change', () => {
+    if (!P?.palette[E.active]) return;
+    const idx = E.active, c = P.palette[idx];
+    picker.show({
+      value: c.hex, label: t('crochet.cp.change', { letter: c.letter }), opener: colorEditBtn,
+      onOk: (hex) => {
+        if (!current()?.palette[idx]) return;
+        begin();
+        layers.recolor(idx, hex);
+        end(); // ridisegna schema e legenda
+      },
+    });
+  }));
+  // "+ Nuovo colore": il colore scelto diventa quello attivo
+  colorAddBtn.addEventListener('click', () => toggle(colorAddBtn, () => {
     const P = current();
     if (!P || P.palette.length >= letters.length) return;
-    begin();
-    E.active = layers.addColor(colorAdd.value);
-    end();
-    renderPalette();
-  });
+    picker.show({
+      value: NEW_COLOR, label: t('crochet.cp.add'), opener: colorAddBtn,
+      onOk: (hex) => {
+        const Q = current();
+        if (!Q || Q.palette.length >= letters.length) return;
+        begin();
+        E.active = layers.addColor(hex);
+        end();
+        renderPalette();
+      },
+    });
+  }));
 
   /* ---------- Strumenti ---------- */
   function setTool(tool) {
@@ -332,7 +350,7 @@ export function createEditor(ws, opts) {
     /** Un cambio fatto fuori dall'editor (stile, colori, Torna all'originale) entra nella storia */
     commit() { if (record(E.saved)) renderPalette(); },
     /** La griglia è cambiata (larghezza, tecnica, foto): la storia vecchia non vale più */
-    reset() { E.undo = []; E.redo = []; E.pending = null; E.saved = layers.get(); updateButtons(); },
+    reset() { E.undo = []; E.redo = []; E.pending = null; E.saved = layers.get(); picker.close({ back: false }); updateButtons(); },
     /** Ridisegna i quadratini dei colori (dopo un ricalcolo dello schema) */
     sync() { if (E.on) renderPalette(); },
     start(active = 0) {
@@ -347,7 +365,8 @@ export function createEditor(ws, opts) {
     stop() {
       E.on = false;
       E.drawing = false;
-      E.pending = null; // una modifica "a metà" (es. selettore dei colori ancora aperto) si dimentica
+      E.pending = null; // una modifica "a metà" si dimentica
+      picker.close({ back: false }); // anche un colore scelto e non confermato con OK
       bar.hidden = true;
       stage.classList.remove('is-editing');
       touches.clear();

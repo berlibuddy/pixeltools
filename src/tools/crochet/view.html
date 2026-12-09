@@ -137,9 +137,10 @@
           <span class="cr-editlabel" id="cr-palette-label" data-t="crochet.palette">Color to draw with</span>
           <div class="cr-palette" id="cr-palette" role="radiogroup" aria-labelledby="cr-palette-label"></div>
           <div class="cr-editrow">
-            <label class="btn btn-small" id="cr-color-edit-label"><span data-t="crochet.color.change">Change color</span><input type="color" id="cr-color-edit" class="sr-only"></label>
-            <label class="btn btn-small" id="cr-color-add-label"><span data-t="crochet.color.add">+ New color</span><input type="color" id="cr-color-add" class="sr-only" value="#5bb8ff"></label>
+            <button class="btn btn-small" type="button" id="cr-color-edit-btn" aria-expanded="false" aria-controls="cr-color-picker" data-t="crochet.color.change">Change color</button>
+            <button class="btn btn-small" type="button" id="cr-color-add-btn" aria-expanded="false" aria-controls="cr-color-picker" data-t="crochet.color.add">+ New color</button>
           </div>
+          <div class="cp-host" id="cr-picker-host"></div>
           <div class="cr-editrow cr-editend">
             <button class="btn btn-small" type="button" id="cr-reset" disabled data-t="crochet.reset">↺ Back to original</button>
             <button class="btn btn-small btn-primary" type="button" id="cr-done" data-t="crochet.done">✓ Done</button>

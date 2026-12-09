@@ -189,3 +189,41 @@
     .cr-history { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .cr-narrow-hide { display: none; }
   }
+
+  /* Selettore dei colori nostro (09/12, versione A) — bianco e nero come l'area di lavoro,
+     colori solo nei quadrati. Quadrati ≥ 42 px; sotto i 360 px meno colonne, così restano grandi. */
+  .cp-host { display: contents; } /* il selettore chiuso non occupa spazio (niente gap in più) */
+  .cp {
+    display: flex; flex-direction: column; gap: 10px;
+    max-width: 400px; padding: 12px;
+    background: var(--paper); border: var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+  .cp-head { display: flex; align-items: center; gap: 12px; }
+  .cp-compare { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .cp-sw { width: 44px; height: 44px; border: var(--border); border-radius: var(--radius-sm); }
+  .cp-sw-old { width: 28px; height: 28px; }
+  .cp-arrow { font-size: .9rem; color: var(--muted); }
+  .cp-label { display: flex; flex-direction: column; min-width: 0; }
+  .cp-title { font-size: .75rem; color: var(--muted); }
+  .cp-name { font-size: 1rem; overflow-wrap: anywhere; }
+  .cp-hex { font-size: .75rem; color: var(--muted); }
+  .cp-pane { display: flex; flex-direction: column; gap: 8px; }
+  .cp-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .cp-cell {
+    aspect-ratio: 1; min-height: 42px; padding: 0;
+    border: var(--border); border-radius: var(--radius-sm); cursor: pointer;
+  }
+  .cp-cell[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .cp-cell:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
+  .cp-cell[aria-pressed="true"]:focus-visible { outline-style: double; outline-width: 4px; }
+  .cp-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .cp-ok-short { display: none; }
+  @media (max-width: 359px) {
+    .cp-ok-long { display: none; }
+    .cp-ok-short { display: inline; }
+    .cp-actions .btn { flex: 1; }
+    .cp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .cp-shades { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (pointer: coarse) { .cp .btn { min-height: 44px; } }
