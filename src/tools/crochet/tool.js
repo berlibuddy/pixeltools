@@ -12,6 +12,7 @@ import { nameColors } from '../../core/color-names.js';
    import { formatBytes, baseName, isImage, downloadBlob } from '../../core/files.js';
    import { fileToCanvas, canvasToBlob } from '../../core/images.js';
    import { setStatus, runTask, setupDropzone } from '../../core/ui.js';
+   import { setupTabs } from '../../core/tabs.js';
    import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'; // libreria da npm (prima arrivava dalla CDN)
    import { CONFIG } from '../../core/config.js';
    import './style.css';
@@ -384,12 +385,16 @@ import { nameColors } from '../../core/color-names.js';
      }
    
      function renderInfo(P) {
-       let txt = t('crochet.info', { w: P.W, h: P.H, colors: colorsTxt(P.palette.filter((c) => c.count > 0).length), total: P.W * P.H });
+       const colors = colorsTxt(P.palette.filter((c) => c.count > 0).length);
+       let txt = t('crochet.info', { w: P.W, h: P.H, colors, total: P.W * P.H });
+       let short = t('crochet.info.short', { w: P.W, h: P.H, colors });   // sul telefono: sta accanto a "Cambia foto"
        if (P.tech === 'sc') {
          const g = gauge();
-         txt += t('crochet.info.cm', { w: Math.round((P.W * 10) / g.st), h: Math.round((P.H * 10) / g.rows) });
+         const cm = t('crochet.info.cm', { w: Math.round((P.W * 10) / g.st), h: Math.round((P.H * 10) / g.rows) });
+         txt += cm;
+         short += cm;
        }
-       info.textContent = txt;
+       info.replaceChildren(h('span', { class: 'wide-only' }, txt), h('span', { class: 'narrow-only' }, short));
      }
    
      /* Indicatore di difficoltà (non per il Filet: lì ci sono solo pieno e vuoto).
@@ -746,12 +751,24 @@ import { nameColors } from '../../core/color-names.js';
          setStatus(status, t('crochet.status.ready'), 'success');
          regenerate();
          editor.reset();
+         setPhotoOpen(false);
        } catch (err) {
          console.error(err);
          setStatus(status, `✖ ${err.message}`, 'error');
        }
      }
    
+     /* ---------- 9d-bis. Telefono: schede e "Cambia foto" ---------- */
+     const sidebar = $('.tool-sidebar', ws);
+     setupTabs(sidebar);
+     const photoBtn = $('#cr-photo-btn');
+     function setPhotoOpen(open) {
+       sidebar.classList.toggle('cr-photo-open', open);
+       photoBtn.setAttribute('aria-expanded', String(open));
+       if (open) $('#cr-dropzone').scrollIntoView({ block: 'nearest' });
+     }
+     photoBtn.addEventListener('click', () => setPhotoOpen(!sidebar.classList.contains('cr-photo-open')));
+
      /* ---------- 9e. Editor: ritocco a mano e foglio vuoto (vedi editor.js) ---------- */
      const editor = createEditor(ws, {
        canvas, stage, letters: LETTERS,
@@ -831,6 +848,7 @@ import { nameColors } from '../../core/color-names.js';
          blankOpen.setAttribute('aria-expanded', 'false');
          setStatus(status, t('crochet.status.blank'), 'success');
          if (!editor.on) openEditor();
+         setPhotoOpen(false);
        }, () => {});
      });
 

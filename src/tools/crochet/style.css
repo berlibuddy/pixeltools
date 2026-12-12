@@ -254,3 +254,47 @@
     .cp .btn, .cp-code-row input.cp-code { min-height: 44px; }
     .cp-hue { height: 40px; }
   }
+
+  /* ---------- Telefono: schema in alto, impostazioni a schede sotto ----------
+     Sul computer questi contenitori "non esistono" (display: contents):
+     la pagina resta identica a prima. */
+  .cr-photo, .cr-chart, .cr-more { display: contents; }
+  .cr-photo-btn { display: none; }
+  @media (max-width: 600px) {
+    .cr-preview { display: contents; }   /* i suoi pezzi diventano card separate */
+    .cr-chart, .cr-more {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+      padding: 14px;
+      background: var(--paper);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .cr-chart { order: 1; }
+    .tool-sidebar { order: 2; padding-top: 0; }
+    .cr-edit-start { order: 3; }
+    .cr-more { order: 4; }
+    .tool-sidebar .tabs { margin: 0 -22px; }
+    .tool-sidebar .step-title[data-tab] { display: none; }   /* il nome lo dice già la scheda */
+    .cr-photo .step-num { display: none; }
+    .cr-photo .step-title { margin-top: 18px; }
+    .cr-preview-head h3 {   /* resta per i lettori di schermo */
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .cr-stage { min-height: 0; }
+    /* C'è uno schema: la foto si nasconde (torna con "Cambia foto") */
+    .tool-layout:has(#cr-canvas:not([hidden])) .cr-photo-btn { display: inline-flex; margin-left: auto; }
+    .tool-layout:has(#cr-canvas:not([hidden])) .tool-sidebar:not(.cr-photo-open) .cr-photo { display: none; }
+    /* Nessuno schema ancora: niente card vuote, si parte dalla foto */
+    .tool-layout:not(:has(#cr-canvas:not([hidden]))) :is(.cr-chart, .cr-more) { display: none; }
+    /* "Cambia foto" accanto alle misure; se non c'è spazio la scritta va a capo dentro il suo riquadro */
+    .cr-preview-head { flex-wrap: nowrap; }
+    .cr-info { min-width: 0; }
+    .cr-photo-btn { flex: none; }
+    /* Messaggi verdi ("Schema pronto", "PDF pronto") solo nella scheda Scarica, come le app grandi:
+       il risultato si vede già nello schema. Errori e "Attendi…" restano sempre visibili. */
+    .tool-sidebar:not([data-tab-active="download"]) .status[data-type="success"] { display: none; }
+  }

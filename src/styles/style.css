@@ -931,6 +931,10 @@ input[type="range"]::-moz-range-thumb {
 
 /* ---------- 8b. Tool Pixel Art → src/tools/pixel/style.css ---------- */
 
+/* ---------- 8c. Schede (src/core/tabs.js) ----------
+   Solo sul telefono: sul computer i comandi restano tutti nella colonna. */
+.tabs { display: none; }
+
 /* ---------- 9. Responsive ---------- */
 @media (max-width: 900px) {
   .sign-layout,
@@ -984,6 +988,34 @@ input[type="range"]::-moz-range-thumb {
   .tool-card h2 { margin-top: auto; font-size: 1.0625rem; line-height: 1.15; }
   .tool-card p,
   .card-go { display: none; }
+
+  /* Schede: testo con lineetta sotto (come le categorie della grafica nuova),
+     tutte su una riga anche a 320 px */
+  .tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  }
+  .tab {
+    min-height: 48px;
+    margin-bottom: -1px;
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    font: inherit;
+    font-size: .95rem;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab[aria-selected="true"] { font-weight: 700; color: var(--ink); border-bottom-color: var(--ink); }
+  .tab:focus-visible { outline: var(--bw) solid var(--ink); outline-offset: -4px; }
+  .tab-off { display: none !important; }   /* comando di un'altra scheda */
+}
+@media (max-width: 359px) {
+  .tab { font-size: .85rem; }   /* "Technique" sta nella sua scheda anche a 320 px */
 }
 /* Telefoni molto stretti: "CREATIVITÀ" non starebbe più di fianco
    all'icona (va a capo sotto i 332px) → la categoria si nasconde,

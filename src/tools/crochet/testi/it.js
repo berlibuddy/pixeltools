@@ -68,6 +68,12 @@ export default {
 
   // Anteprima ed editor
   'crochet.preview': 'Anteprima schema',
+  'crochet.photo.change': 'Cambia foto',
+  'crochet.tabs': 'Impostazioni',
+  'crochet.tab.tech': 'Tecnica',
+  'crochet.tab.style': 'Stile',
+  'crochet.tab.colors': 'Colori',
+  'crochet.tab.download': 'Scarica',
   'crochet.canvas': 'Schema per uncinetto',
   'crochet.empty': 'Carica una foto per vedere qui lo schema.',
   'crochet.edit.open': '✏ Ritocca a mano',
@@ -137,6 +143,7 @@ export default {
   'crochet.stitches': { one: '{n} punto', other: '{n} punti' },
   'crochet.colorsN': { one: '{n} colore', other: '{n} colori' },
   'crochet.info': '{w} × {h} punti · {colors} · {total} punti totali',
+  'crochet.info.short': '{w} × {h} · {colors}',   // sul telefono, accanto a "Cambia foto"
   'crochet.info.cm': ' · circa {w} × {h} cm',
 
   // Messaggi

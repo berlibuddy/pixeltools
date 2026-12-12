@@ -69,6 +69,12 @@ export default {
 
   // Anteprima ed editor
   'crochet.preview': 'Chart preview',
+  'crochet.photo.change': 'Change photo',
+  'crochet.tabs': 'Settings',
+  'crochet.tab.tech': 'Technique',
+  'crochet.tab.style': 'Style',
+  'crochet.tab.colors': 'Colors',
+  'crochet.tab.download': 'Download',
   'crochet.canvas': 'Crochet chart',
   'crochet.empty': 'Upload a photo to see the chart here.',
   'crochet.edit.open': '✏ Edit by hand',
@@ -138,6 +144,7 @@ export default {
   'crochet.stitches': { one: '{n} stitch', other: '{n} stitches' },
   'crochet.colorsN': { one: '{n} color', other: '{n} colors' },
   'crochet.info': '{w} × {h} stitches · {colors} · {total} stitches in total',
+  'crochet.info.short': '{w} × {h} · {colors}',   // sul telefono, accanto a "Cambia foto"
   'crochet.info.cm': ' · about {w} × {h} cm',
 
   // Messaggi
