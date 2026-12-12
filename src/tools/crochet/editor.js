@@ -7,7 +7,7 @@
      (come nelle app di disegno). Se il primo dito aveva già colorato, torna tutto com'era.
    - Annulla / Ripeti (anche Ctrl+Z, Ctrl+Y, Ctrl+Maiusc+Z), zoom − / +
    - Colori: tocchi un quadratino per sceglierlo, "Cambia colore", "+ Nuovo colore"
-     (09/12: con il selettore nostro, color-picker.js; il colore cambia solo con OK)
+     (con il selettore nostro "classico", color-picker.js; il colore cambia solo con OK)
    Lo schema (P) è lo stesso oggetto che usano anteprima, legenda, PNG e PDF:
    P = { W, H, cells: Uint8Array, palette: [{ r, g, b, hex, letter, name, ink, count }], tech }
    RITOCCHI "A STRATO" (28/11): l'editor non salva lo schema intero ma i RITOCCHI
