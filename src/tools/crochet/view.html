@@ -130,6 +130,16 @@
         <label class="checkbox" data-tab="colors"><input type="checkbox" id="cr-symbols" checked> <span data-t="crochet.symbols">Show color letters on the grid</span></label>
         <p class="hint" data-tab="tech" id="cr-tech-hint"></p>
 
+        <!-- Grandezza dei quadretti nel PDF (1h): piccoli = tutto in una pagina, come prima -->
+        <div class="field" data-tab="download">
+          <span id="cr-pdfsize-label" data-t="crochet.pdfsize">Square size in the PDF</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="cr-pdfsize-label">
+            <label><input type="radio" name="cr-pdfsize" value="fit" checked><span data-t="crochet.pdfsize.fit">Small</span></label>
+            <label><input type="radio" name="cr-pdfsize" value="5"><span data-t="crochet.pdfsize.m">Medium</span></label>
+            <label><input type="radio" name="cr-pdfsize" value="7"><span data-t="crochet.pdfsize.l">Large</span></label>
+          </div>
+        </div>
+        <p class="hint" data-tab="download" id="cr-pdfsize-hint"></p>
         <div class="actions" data-tab="download">
           <button class="btn" type="button" id="cr-png" disabled data-t="crochet.png">Download PNG</button>
           <button class="btn btn-primary" type="button" id="cr-pdf" disabled><span class="wide-only" data-t="crochet.pdf.long">Download chart PDF</span><span class="narrow-only" data-t="crochet.pdf.short">Download PDF</span></button>

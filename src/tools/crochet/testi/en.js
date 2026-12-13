@@ -183,4 +183,13 @@ export default {
   'crochet.pdf.sub': '{tech}  -  {w} x {h} stitches  -  {colors}',
   'crochet.pdf.gauge': 'Gauge: {st} stitches x {rows} rows in 10 cm. Finished size about {w} x {h} cm.',
   'crochet.pdf.made': 'Made with PixelTools - everything in your browser, no uploads.',
+  'crochet.pdfsize': 'Square size in the PDF',
+  'crochet.pdfsize.fit': 'Small',
+  'crochet.pdfsize.m': 'Medium',
+  'crochet.pdfsize.l': 'Large',
+  'crochet.pdfsize.hint.fit': 'Squares of about {mm} mm: the whole chart on 1 A4 sheet.',
+  'crochet.pdfsize.hint.big': { one: 'Squares of {mm} mm: the chart on {n} A4 sheet.', other: 'Squares of {mm} mm: the chart split over {n} A4 sheets, each with its row and column numbers.' },
+  'crochet.pdf.whole': 'Whole chart: the numbered boxes are the pieces on the next pages.',
+  'crochet.pdf.piece': 'Piece {k} of {n}',
+  'crochet.pdf.range': 'Columns {c0}–{c1}  ·  rows {r0}–{r1}',
 };

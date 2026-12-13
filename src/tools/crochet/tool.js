@@ -206,15 +206,18 @@ import { nameColors } from '../../core/color-names.js';
       * cell = larghezza di un punto in px; dpr = densità pixel dello schermo.
       * Righe numerate dal basso (riga 1), colonne da sinistra.
       */
-     function drawPattern(target, P, { cell = 16, symbols = true, dpr = 1 } = {}) {
+     /** Misure dello schema disegnato (senza disegnarlo): servono anche al PDF */
+     function chartGeometry(P, cell) {
        const cw = cell;
        const ch = Math.max(4, Math.round(cell * P.ratio));
        const pad = 6;
-       const num = Math.max(24, Math.round(cell * 2)); // spazio per i numeri
+       const gutter = Math.max(24, Math.round(cell * 2)); // spazio per i numeri
+       return { pad, cw, ch, cssW: pad + P.W * cw + gutter, cssH: pad + P.H * ch + gutter };
+     }
+     function drawPattern(target, P, { cell = 16, symbols = true, dpr = 1 } = {}) {
+       const { pad, cw, ch, cssW, cssH } = chartGeometry(P, cell);
        const gw = P.W * cw;
        const gh = P.H * ch;
-       const cssW = pad + gw + num;
-       const cssH = pad + gh + num;
    
        target.width = Math.round(cssW * dpr);
        target.height = Math.round(cssH * dpr);
@@ -756,6 +759,7 @@ import { nameColors } from '../../core/color-names.js';
        editor.sync();
        pngBtn.disabled = false;
        pdfBtn.disabled = false;
+       renderPdfSizeHint();
        editStart.hidden = editor.on;
        if (size?.capped) setStatus(status, t('crochet.status.capped', { max: MAX_ROWS }), 'warn');
      }
@@ -1020,6 +1024,15 @@ import { nameColors } from '../../core/color-names.js';
        const top = ph - m - 50;
        const scale = Math.min((pw - 2 * m) / png.width, (top - m) / png.height, 1);
        page.drawImage(png, { x: m, y: top - png.height * scale, width: png.width * scale, height: png.height * scale });
+
+       // Quadretti medi o grandi: dopo lo schema intero, lo schema diviso in pezzi (uno per foglio)
+       const lay = pdfLayout(P, pdfSize());
+       if (lay) {
+         const geo = chartGeometry(P, exportCell(P));
+         drawPieceMap(page, lay, { x: m + geo.pad * scale, yTop: top - geo.pad * scale, cw: geo.cw * scale, ch: geo.ch * scale }, { bold });
+         page.drawText(t('crochet.pdf.whole'), { x: m, y: m - 14, size: 9, font, color: black });
+         for (const piece of lay.pieces) drawPiece(pdf.addPage(lay.page), P, lay, piece, { font, bold });
+       }
    
        // Pagina 2: legenda filati
        // I nomi scritti da te possono avere lettere che il font del PDF non conosce (es. emoji):
@@ -1084,6 +1097,144 @@ import { nameColors } from '../../core/color-names.js';
        setStatus(status, t('crochet.status.pdf', { size: formatBytes(bytes.length) }), 'success');
      }));
    
+     /* ---------- 9f-bis. PDF a quadretti grandi (1h) ----------
+        Piccoli = tutto in una pagina (come prima). Medi / Grandi = quadretti di misura vera
+        (5 o 7 mm di larghezza; nel punto basso l'altezza segue la proporzione del punto),
+        lo schema diviso in pezzi: uno per foglio A4, in verticale o in orizzontale
+        (quello che fa meno fogli), ognuno con i suoi numeri di righe e colonne. */
+     const MM = 72 / 25.4;   // punti del PDF in un millimetro
+     const PM = 30;          // margine del foglio
+     const HEAD = 44;        // spazio in alto per titolo e "Pezzo 2 di 4"
+     const NUM = 22;         // spazio per i numeri (righe a destra, colonne sotto)
+     const pdfSize = () => $('input[name="cr-pdfsize"]:checked')?.value ?? 'fit';
+     function pdfLayout(P, size) {
+       if (size === 'fit' || !P) return null;
+       const cw = Number(size) * MM;
+       const ch = cw * P.ratio;
+       let best = null;
+       for (const page of [CONFIG.a4, [CONFIG.a4[1], CONFIG.a4[0]]]) {   // prima verticale, poi orizzontale
+         const perX = Math.floor((page[0] - 2 * PM - NUM) / cw);
+         const perY = Math.floor((page[1] - 2 * PM - HEAD - NUM) / ch);
+         const nx = Math.ceil(P.W / perX);
+         const ny = Math.ceil(P.H / perY);
+         if (!best || nx * ny < best.nx * best.ny) best = { page, cw, ch, nx, ny };
+       }
+       // pezzi di misura simile (non uno pieno e uno con 2 colonne)
+       const colsPer = Math.ceil(P.W / best.nx);
+       const rowsPer = Math.ceil(P.H / best.ny);
+       best.pieces = [];
+       for (let ry = 0; ry < best.ny; ry++) {          // si parte dal basso: la riga 1 è nel primo pezzo
+         for (let cx = 0; cx < best.nx; cx++) {
+           best.pieces.push({
+             k: best.pieces.length + 1, cx, ry,
+             c0: cx * colsPer + 1, c1: Math.min(P.W, (cx + 1) * colsPer),
+             r0: ry * rowsPer + 1, r1: Math.min(P.H, (ry + 1) * rowsPer),
+           });
+         }
+       }
+       return best;
+     }
+     const pdfColor = (hex) => { const [r, g, b] = parseHex(hex); return rgb(r / 255, g / 255, b / 255); };
+     /** Riquadri numerati dei pezzi sopra lo schema intero (la "mappa" per unire i fogli) */
+     function drawPieceMap(page, lay, g, { bold }) {
+       const H = lay.pieces.reduce((mx, p) => Math.max(mx, p.r1), 0);   // righe totali
+       for (const p of lay.pieces) {
+         const x = g.x + (p.c0 - 1) * g.cw;
+         const w = (p.c1 - p.c0 + 1) * g.cw;
+         const yBottom = g.yTop - (H - p.r0 + 1) * g.ch;
+         const hh = (p.r1 - p.r0 + 1) * g.ch;
+         page.drawRectangle({ x, y: yBottom, width: w, height: hh, borderColor: rgb(0.85, 0.1, 0.35), borderWidth: 2.5 });
+         const label = String(p.k);
+         const size = 16;
+         const tw = bold.widthOfTextAtSize(label, size);
+         page.drawRectangle({ x: x + 4, y: yBottom + hh - size - 8, width: tw + 8, height: size + 4, color: rgb(0.85, 0.1, 0.35) });
+         page.drawText(label, { x: x + 8, y: yBottom + hh - size - 4, size, font: bold, color: rgb(1, 1, 1) });
+       }
+     }
+     /** Un pezzo dello schema su un foglio: quadretti di misura vera, lettere, griglia 5/10, numeri */
+     function drawPiece(page, P, lay, p, { font, bold }) {
+       const [pw, ph] = lay.page;
+       const { cw, ch } = lay;
+       const black = rgb(0.07, 0.07, 0.07);
+       // intestazione
+       page.drawText(`${t('crochet.pdf.title')}  ·  ${t('crochet.pdf.piece', { k: p.k, n: lay.pieces.length })}`, { x: PM, y: ph - PM - 14, size: 13, font: bold, color: black });
+       page.drawText(t('crochet.pdf.range', p), { x: PM, y: ph - PM - 30, size: 10, font, color: black });
+       // mappa piccola in alto a destra: dove sta questo pezzo
+       const box = 9;
+       for (const q of lay.pieces) {
+         page.drawRectangle({
+           x: pw - PM - lay.nx * box + q.cx * box, y: ph - PM - 34 + q.ry * box,   // il primo pezzo (riga 1) in basso a sinistra
+           width: box - 1.5, height: box - 1.5,
+           color: q.k === p.k ? rgb(0.85, 0.1, 0.35) : rgb(0.88, 0.88, 0.88),
+         });
+       }
+       const x0 = PM;
+       const yTop = ph - PM - HEAD;
+       const nCols = p.c1 - p.c0 + 1;
+       const nRows = p.r1 - p.r0 + 1;
+       const gw = nCols * cw;
+       const gh = nRows * ch;
+       // quadretti e lettere (riga r dal basso → nell'array y = H - r)
+       const letterSize = Math.min(cw, ch) * 0.55;
+       for (let r = p.r0; r <= p.r1; r++) {
+         const y = yTop - (p.r1 - r + 1) * ch;
+         for (let c = p.c0; c <= p.c1; c++) {
+           const col = P.palette[P.cells[(P.H - r) * P.W + (c - 1)]];
+           const x = x0 + (c - p.c0) * cw;
+           page.drawRectangle({ x, y, width: cw, height: ch, color: pdfColor(col.hex) });
+           if (P.tech !== 'filet' && letterSize >= 5) {
+             const tw = bold.widthOfTextAtSize(col.letter, letterSize);
+             page.drawText(col.letter, { x: x + (cw - tw) / 2, y: y + ch / 2 - letterSize * 0.35, size: letterSize, font: bold, color: pdfColor(col.ink) });
+           }
+         }
+       }
+       // griglia: sottile ogni punto, grigia ogni 5, nera ogni 10 e sui bordi (come sullo schermo)
+       const lv = (k, lo, hi) => (k === lo || k === hi || k % 10 === 0 ? 2 : k % 5 === 0 ? 1 : 0);
+       const LINE = [[0.35, rgb(0.72, 0.72, 0.72)], [0.7, rgb(0.42, 0.42, 0.42)], [1.4, black]];
+       for (const level of [0, 1, 2]) {
+         const [thickness, color] = LINE[level];
+         for (let c = p.c0 - 1; c <= p.c1; c++) {       // linea a sinistra della colonna c+1
+           if (lv(c, p.c0 - 1, p.c1) !== level) continue;
+           const x = x0 + (c - p.c0 + 1) * cw;
+           page.drawLine({ start: { x, y: yTop }, end: { x, y: yTop - gh }, thickness, color });
+         }
+         for (let r = p.r0 - 1; r <= p.r1; r++) {       // linea sopra la riga r (dal basso)
+           if (lv(r, p.r0 - 1, p.r1) !== level) continue;
+           const y = yTop - (p.r1 - r) * ch;
+           page.drawLine({ start: { x: x0, y }, end: { x: x0 + gw, y }, thickness, color });
+         }
+       }
+       // numeri: righe a destra, colonne sotto (ogni 5, la prima e l'ultima del pezzo)
+       const ns = 7.5;
+       const show = (k, lo, hi) => k === lo || k === hi || k % 5 === 0;
+       for (let r = p.r0; r <= p.r1; r++) {
+         if (!show(r, p.r0, p.r1)) continue;
+         page.drawText(String(r), { x: x0 + gw + 4, y: yTop - (p.r1 - r + 1) * ch + ch / 2 - ns * 0.35, size: ns, font, color: black });
+       }
+       for (let c = p.c0; c <= p.c1; c++) {
+         if (!show(c, p.c0, p.c1)) continue;
+         const label = String(c);
+         const tw = font.widthOfTextAtSize(label, ns);
+         page.drawText(label, { x: x0 + (c - p.c0) * cw + (cw - tw) / 2, y: yTop - gh - ns - 4, size: ns, font, color: black });
+       }
+     }
+     /** Frase sotto la scelta: misura vera dei quadretti e quanti fogli */
+     function renderPdfSizeHint() {
+       const P = S.pattern;
+       const hint = $('#cr-pdfsize-hint');
+       if (!P) { hint.textContent = ''; return; }
+       const size = pdfSize();
+       if (size === 'fit') {
+         const [pw, ph] = CONFIG.a4;
+         const geo = chartGeometry(P, exportCell(P));
+         const scale = Math.min((pw - 72) / geo.cssW, (ph - 36 - 50 - 36) / geo.cssH, 1);
+         hint.textContent = t('crochet.pdfsize.hint.fit', { mm: formatNumber(Math.round((geo.cw * scale) / MM * 10) / 10) });
+       } else {
+         hint.textContent = t('crochet.pdfsize.hint.big', { mm: size, n: pdfLayout(P, size).pieces.length });
+       }
+     }
+     for (const r of $$('input[name="cr-pdfsize"]')) r.addEventListener('change', renderPdfSizeHint);
+
      /* ---------- 9g. Ridimensionamento e visibilità ---------- */
      let resizeTimer;
      window.addEventListener('resize', () => {

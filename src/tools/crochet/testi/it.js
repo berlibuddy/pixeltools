@@ -182,4 +182,13 @@ export default {
   'crochet.pdf.sub': '{tech}  -  {w} x {h} punti  -  {colors}',
   'crochet.pdf.gauge': 'Campione: {st} punti x {rows} righe in 10 cm. Misura finale circa {w} x {h} cm.',
   'crochet.pdf.made': 'Creato con PixelTools - tutto nel browser, nessun upload.',
+  'crochet.pdfsize': 'Grandezza dei quadretti nel PDF',
+  'crochet.pdfsize.fit': 'Piccoli',
+  'crochet.pdfsize.m': 'Medi',
+  'crochet.pdfsize.l': 'Grandi',
+  'crochet.pdfsize.hint.fit': 'Quadretti di circa {mm} mm: tutto lo schema in 1 foglio A4.',
+  'crochet.pdfsize.hint.big': { one: 'Quadretti di {mm} mm: lo schema in {n} foglio A4.', other: 'Quadretti di {mm} mm: lo schema diviso in {n} fogli A4, ognuno con i numeri di righe e colonne.' },
+  'crochet.pdf.whole': 'Schema intero: i riquadri numerati sono i pezzi delle pagine dopo.',
+  'crochet.pdf.piece': 'Pezzo {k} di {n}',
+  'crochet.pdf.range': 'Colonne {c0}–{c1}  ·  righe {r0}–{r1}',
 };
