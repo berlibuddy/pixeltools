@@ -298,3 +298,34 @@
        il risultato si vede già nello schema. Errori e "Attendi…" restano sempre visibili. */
     .tool-sidebar:not([data-tab-active="download"]) .status[data-type="success"] { display: none; }
   }
+
+  /* ---------- I miei filati (1e) ---------- */
+  .cr-yarns { display: flex; flex-direction: column; gap: 10px; }
+  .cr-yarns[hidden] { display: none; }
+  .cr-yarns-title { font-weight: 600; }
+  .cr-yarns-sub { margin-top: 4px; font-size: .875rem; font-weight: 500; }
+  .cr-yarn-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .cr-yarn-list[hidden] { display: none; }
+  .cr-yarn { display: flex; align-items: stretch; border: var(--border); border-radius: var(--radius-sm); background: var(--paper); }
+  .cr-yarn-sw, .cr-yarn-del {
+    display: flex; align-items: center; gap: 8px; min-height: 40px; border: 0; background: none;
+    font: inherit; font-size: .875rem; color: var(--ink); cursor: pointer;
+  }
+  .cr-yarn-sw { padding: 0 6px 0 6px; }
+  .cr-yarn-dot { width: 24px; height: 24px; flex: none; border: var(--bw) solid var(--ink); border-radius: 50%; }
+  .cr-yarn-del { padding: 0 10px; border-left: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+  .cr-yarn-check { margin: 0; padding: 8px 10px; font-size: .875rem; border-radius: var(--radius-sm); }
+  .cr-yarn-check[data-type="ok"] { background: #e5f4ea; color: #155c2e; }
+  .cr-yarn-check[data-type="warn"] { background: #fdecea; color: #8a1c13; font-weight: 500; }
+  .cr-yarn-check[data-type="info"] { background: #f1f1f1; }
+  .cr-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .cr-preset {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px;
+    border: var(--border); border-radius: var(--radius-sm); background: var(--paper);
+    font: inherit; font-size: .8125rem; color: var(--ink); text-align: left; cursor: pointer;
+  }
+  .cr-preset:hover { box-shadow: var(--shadow-sm); }
+  .cr-preset-sw { display: flex; width: 100%; height: 18px; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; }
+  .cr-preset-sw > span { flex: 1; }
+  @media (pointer: coarse) { .cr-yarn-sw, .cr-yarn-del { min-height: 44px; } .cr-preset { min-height: 44px; } }
+  #cr-colors:disabled { display: none; }   /* con i tuoi filati il numero lo decidono loro: niente cursore spento */

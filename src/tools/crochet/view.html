@@ -83,6 +83,20 @@
           <label class="field" data-tab="colors"><span data-t="crochet.colors">Number of colors:</span> <output id="cr-colors-out">4</output>
             <input type="range" id="cr-colors" min="2" max="16" value="4">
           </label>
+          <!-- I miei filati: i colori dello schema diventano quelli dei tuoi filati (chiaro → chiaro, scuro → scuro) -->
+          <div class="cr-yarns" id="cr-yarns" data-tab="colors">
+            <span class="cr-yarns-title" id="cr-yarns-label" data-t="crochet.yarns">My yarns</span>
+            <p class="hint" id="cr-yarns-hint" data-t="crochet.yarns.hint">Choose the colors of the yarns you have: the chart uses them instead of the photo’s, the lightest where the photo is lightest.</p>
+            <ul class="cr-yarn-list" id="cr-yarn-list" aria-labelledby="cr-yarns-label"></ul>
+            <div class="cr-editrow">
+              <button class="btn btn-small" type="button" id="cr-yarn-add" aria-expanded="false" aria-controls="cr-yarn-picker" data-t="crochet.yarns.add">+ Add yarn</button>
+              <button class="btn btn-small" type="button" id="cr-yarn-clear" hidden data-t="crochet.yarns.clear">Use the photo’s colors</button>
+            </div>
+            <div class="cp-host" id="cr-yarn-picker"></div>
+            <p class="cr-yarn-check" id="cr-yarn-check" aria-live="polite" hidden></p>
+            <span class="cr-yarns-sub" id="cr-presets-label" data-t="crochet.yarns.presets">Ready-made sets</span>
+            <div class="cr-presets" id="cr-presets" role="group" aria-labelledby="cr-presets-label"></div>
+          </div>
           <label class="field" data-tab="style"><span data-t="crochet.stylize">Stylize:</span> <output id="cr-stylize-out" data-t="crochet.stylize.2">medium</output>
             <input type="range" id="cr-stylize" min="0" max="3" step="1" value="2" aria-valuetext="medium" data-t-aria-valuetext="crochet.stylize.2">
           </label>

@@ -5,10 +5,11 @@
            solo la prima volta che il tool viene aperto
    - init: collega i comandi (riceve la <section> del tool)
    ============================================================= */
-   import { luma, toHex, colorDist, boxSample, paletteFromImage, majorityLabels, simplify, patternStats, importantColors, stylize, keepOutlines } from '../../core/pixel-engine.js';
+   import { luma, lightness, parseHex, toHex, colorDist, boxSample, paletteFromImage, majorityLabels, simplify, patternStats, importantColors, stylize, keepOutlines } from '../../core/pixel-engine.js';
 import { nameColors } from '../../core/color-names.js';
    import { $, $$, h, clamp } from '../../core/dom.js';
    import { createEditor, recount, paletteEntry } from './editor.js';
+   import { createColorPicker } from './color-picker.js';
    import { formatBytes, baseName, isImage, downloadBlob } from '../../core/files.js';
    import { fileToCanvas, canvasToBlob } from '../../core/images.js';
    import { setStatus, runTask, setupDropzone } from '../../core/ui.js';
@@ -122,6 +123,7 @@ import { nameColors } from '../../core/color-names.js';
        layout: null,    // misure dell'anteprima (per sapere quale quadretto si tocca)
        zoom: 1,         // ingrandimento dell'anteprima nell'editor
        blank: false,    // true = foglio vuoto (nessuna foto)
+       yarns: [],       // I miei filati (codici #RRGGBB): con 2 o più lo schema usa questi colori
      };
    
      /* ---------- 9a. Calcoli (boxSample, paletteFromImage, majorityLabels, simplify, luma, toHex: vedi src/core/pixel-engine.js) ---------- */
@@ -166,7 +168,7 @@ import { nameColors } from '../../core/color-names.js';
          // Colori presi dalla foto vera; ogni punto prende il colore "a maggioranza"
          // della sua cella; poi la pulizia toglie i punti sparsi (cursore Semplifica)
          // Con "Stilizza" le macchie vengono dalla foto stilizzata e i contorni scuri dall'originale
-         const pal = paletteFromImage(S.srcData, Number(colorsIn.value));
+         const pal = paletteFromImage(S.srcData, yarnsOn() ? S.yarns.length : Number(colorsIn.value));
          const st = Number(stylizeIn.value);
          let base = majorityLabels(S.srcData, W, H, pal);
          if (st > 0) {
@@ -174,7 +176,7 @@ import { nameColors } from '../../core/color-names.js';
            base = keepOutlines(majorityLabels(S.styled[st], W, H, pal), base, pal);
          }
          labels = simplify(base, W, H, pal, Number(simplifyIn.value));
-         colors = pal.map((c) => ({ rgb: c }));
+         colors = yarnsOn() ? byLightness(pal, S.yarns.map(parseHex)) : pal.map((c) => ({ rgb: c }));
        }
    
        // Conta i punti per colore, ordina dal più usato e rinumera
@@ -305,6 +307,8 @@ import { nameColors } from '../../core/color-names.js';
      // Si ricorda quali codici sono aperti anche quando la legenda si ridisegna.
      const hexShown = new Set();
      function renderLegend(P) {
+       updateYarnNames();
+       yarnBox.hidden = S.blank;   // nel foglio vuoto non c'è una foto da ricolorare
        const canRename = P.tech !== 'filet'; // nel Filet i nomi restano Vuoto / Pieno
        legendHint.hidden = !canRename;
        // Se il cursore era nella legenda (es. Ctrl+Z dopo un nome), dopo il ridisegno torna allo stesso posto
@@ -426,7 +430,7 @@ import { nameColors } from '../../core/color-names.js';
        const imp = S.important ?? 0;
        // …e non con lo stile "Sagoma": lì i 2 colori sono una scelta voluta
        const sagoma = ws.querySelector('input[name="cr-style"]:checked')?.value === 'sagoma';
-       const showColors = level < 2 && imp > chosen && !sagoma && !S.blank;
+       const showColors = level < 2 && imp > chosen && !sagoma && !S.blank && !yarnsOn();
        diffColors.hidden = !showColors;
        if (showColors) {
          diffColorsText.textContent = t('crochet.diff.important', { imp, chosen });
@@ -441,6 +445,131 @@ import { nameColors } from '../../core/color-names.js';
        syncStyle();
        commitSettings();
      });
+
+     /* ---------- 9c-ter. I miei filati (1e) ----------
+        Con 2 o più filati lo schema si calcola con tanti colori quanti filati,
+        poi ogni colore della foto prende il filato nella stessa posizione
+        dal più chiaro al più scuro: il disegno resta riconoscibile con qualsiasi filato. */
+     const YARNS_MAX = 8;
+     const PRESETS = {
+       grey: ['#F2EEE6', '#B9B6B0', '#77736E', '#2E2C2B'],
+       pastel: ['#FFF6EC', '#F4B9C8', '#7C93C4', '#4E4A7E'],
+       forest: ['#F6F1E2', '#B9CBA6', '#6E9A5B', '#2E4A2C'],
+       sea: ['#F7FAFC', '#9CCBE3', '#3E7FB0', '#1B2F4F'],
+       earth: ['#F3E9DA', '#D9A06B', '#A0522D', '#4A2A1A'],
+       bw: ['#FFFFFF', '#1A1A1A'],
+     };
+     const CLOSE_LIGHTNESS = 12;   // sotto questa differenza (su 100) due filati da lontano si confondono
+     function yarnsOn() { return S.yarns.length >= 2; }
+     /** Colore della foto n° k (dal più scuro) → filato n° k (dal più scuro) */
+     function byLightness(pal, yarns) {
+       const pOrd = pal.map((_, i) => i).sort((a, b) => luma(...pal[a]) - luma(...pal[b]));
+       const yOrd = yarns.map((_, i) => i).sort((a, b) => luma(...yarns[a]) - luma(...yarns[b]));
+       const out = [];
+       pOrd.forEach((pi, k) => {
+         const yi = yOrd[Math.round((k * (yOrd.length - 1)) / Math.max(1, pOrd.length - 1))];
+         out[pi] = { rgb: yarns[yi] };
+       });
+       return out;
+     }
+     const yarnBox = $('#cr-yarns');
+     const yarnList = $('#cr-yarn-list');
+     const yarnAdd = $('#cr-yarn-add');
+     const yarnClear = $('#cr-yarn-clear');
+     const yarnCheck = $('#cr-yarn-check');
+     const yarnPicker = createColorPicker($('#cr-yarn-picker'));
+     /** Nomi dei filati: gli stessi della legenda ("Grigio chiaro"… o il nome scritto da te con ✎) */
+     function yarnNames() {
+       const pal = S.yarns.map((hex) => paletteEntry(hex, '', ''));
+       nameColors(pal);
+       return pal.map((c, i) => (yarnsOn() && S.pattern?.palette.find((p) => p.hex === S.yarns[i])?.name) || c.name);
+     }
+     /** Dopo un nome scritto in legenda: aggiorna i nomi sui gettoni (senza rifarli) */
+     function updateYarnNames() {
+       const names = yarnNames();
+       if (yarnList.children.length !== S.yarns.length) return;   // si stanno rifacendo: ci pensa renderYarns
+       renderYarnCheck(names);
+       [...yarnList.children].forEach((li, i) => {
+         li.querySelector('.cr-yarn-name').textContent = names[i];
+         li.querySelector('.cr-yarn-sw').setAttribute('aria-label', t('crochet.yarns.change', { name: names[i] }));
+         li.querySelector('.cr-yarn-del').setAttribute('aria-label', t('crochet.yarns.remove', { name: names[i] }));
+       });
+     }
+     function renderYarns() {
+       const names = yarnNames();
+       yarnList.replaceChildren(...S.yarns.map((hex, i) => {
+         const sw = h('button', {
+           class: 'cr-yarn-sw', type: 'button', 'aria-label': t('crochet.yarns.change', { name: names[i] }),
+           onclick: (e) => openYarnPicker(e.currentTarget, i),
+         }, h('span', { class: 'cr-yarn-dot', 'aria-hidden': 'true' }), h('span', { class: 'cr-yarn-name' }, names[i]));
+         sw.firstChild.style.background = hex;
+         const del = h('button', {
+           class: 'cr-yarn-del', type: 'button', 'aria-label': t('crochet.yarns.remove', { name: names[i] }),
+           onclick: () => setYarns(S.yarns.filter((_, k) => k !== i), () => yarnList.children[i]?.querySelector('.cr-yarn-del') ?? yarnAdd),
+         }, '✕');
+         return h('li', { class: 'cr-yarn' }, sw, del);
+       }));
+       yarnList.hidden = !S.yarns.length;
+       yarnClear.hidden = !S.yarns.length;
+       yarnAdd.disabled = S.yarns.length >= YARNS_MAX;
+       renderYarnCheck(names);
+     }
+     /** Controllo: filati con chiaro/scuro quasi uguale ("da lontano si confondono") */
+     function renderYarnCheck(names) {
+       let msg = '', type = '';
+       if (S.yarns.length === 1) { msg = t('crochet.yarns.more'); type = 'info'; }
+       else if (yarnsOn()) {
+         const L = S.yarns.map((hex) => lightness(...parseHex(hex)));
+         const ord = L.map((_, i) => i).sort((a, b) => L[a] - L[b]);
+         const k = ord.findIndex((yi, j) => j > 0 && L[yi] - L[ord[j - 1]] < CLOSE_LIGHTNESS);
+         if (k > 0) { msg = t('crochet.yarns.close', { a: names[ord[k - 1]], b: names[ord[k]] }); type = 'warn'; }
+         else { msg = t('crochet.yarns.ok'); type = 'ok'; }
+       }
+       yarnCheck.textContent = msg;
+       yarnCheck.dataset.type = type;
+       yarnCheck.hidden = !msg;
+     }
+     /** Con i filati il numero di colori lo decidono loro (anche per la storia di Annulla) */
+     function syncYarnControls() {
+       if (yarnsOn()) colorsIn.value = String(S.yarns.length);
+       colorsIn.disabled = yarnsOn();
+       syncOutputs();
+     }
+     /** Filati cambiati: lo schema si ricalcola e il cambio entra nella storia (Annulla lo toglie) */
+     /** focusAfter: dove torna il cursore (i gettoni si rifanno: quello toccato non c'è più) */
+     function setYarns(list, focusAfter) {
+       yarnPicker.close({ back: false });
+       S.yarns = list.slice(0, YARNS_MAX);
+       syncYarnControls();
+       syncStyle();
+       if (S.srcData && !S.blank) commitSettings();
+       renderYarns();   // dopo il calcolo: i nomi sono quelli della legenda nuova
+       focusAfter?.()?.focus({ focusVisible: false });
+     }
+     function openYarnPicker(btn, idx) {
+       if (yarnPicker.isOpen() && btn.getAttribute('aria-expanded') === 'true') { yarnPicker.close(); return; }
+       yarnPicker.show({
+         value: idx == null ? '#C8A2C8' : S.yarns[idx],
+         label: idx == null ? t('crochet.yarns.pick') : t('crochet.yarns.change', { name: yarnNames()[idx] }),
+         opener: btn,
+         onOk: (hex) => {
+           const list = [...S.yarns];
+           if (idx == null) { if (!list.includes(hex)) list.push(hex); } else list[idx] = hex;
+           setYarns(list, () => (idx == null ? yarnAdd : yarnList.children[idx]?.querySelector('.cr-yarn-sw')));
+         },
+       });
+     }
+     yarnAdd.addEventListener('click', () => openYarnPicker(yarnAdd, null));
+     yarnClear.addEventListener('click', () => setYarns([]));
+     $('#cr-presets').replaceChildren(...Object.entries(PRESETS).map(([id, list]) => {
+       const b = h('button', { class: 'cr-preset', type: 'button', onclick: () => setYarns([...list]) },
+         h('span', { class: 'cr-preset-sw', 'aria-hidden': 'true' }, ...list.map(() => h('span'))),
+         h('span', {}, t(`crochet.yarns.preset.${id}`)));
+       [...b.firstChild.children].forEach((s, k) => { s.style.background = list[k]; });
+       return b;
+     }));
+     renderYarns();
+     syncYarnControls();
 
      /* ---------- 9c-bis. Ritocchi "a strato" (28/11) ----------
         I ritocchi stanno SOPRA lo schema calcolato, come un foglio trasparente:
@@ -460,7 +589,7 @@ import { nameColors } from '../../core/color-names.js';
      /** Impostazioni che NON cambiano la griglia: i ritocchi restano */
      const settingsNow = () => ({
        colors: colorsIn.value, stylize: stylizeIn.value, simplify: simplifyIn.value,
-       thresh: threshIn.value, invert: invertIn.checked,
+       thresh: threshIn.value, invert: invertIn.checked, yarns: S.yarns.join(' '),
      });
 
      /** Indice del colore hex nella palette: uguale, quasi uguale, oppure aggiunto (max 16) */
@@ -533,6 +662,8 @@ import { nameColors } from '../../core/color-names.js';
          threshIn.value = st.set.thresh;
          threshOut.textContent = st.set.thresh;
          invertIn.checked = st.set.invert;
+         S.yarns = st.set.yarns ? st.set.yarns.split(' ') : [];
+         syncYarnControls();
          syncOutputs();
          syncStyle();
          L.ov = new Map(st.ov);
@@ -541,6 +672,7 @@ import { nameColors } from '../../core/color-names.js';
          L.nm = new Map(st.nm);
          clearTimeout(timer);
          regenerate();
+         renderYarns();   // i filati di quel momento (Annulla / Ripeti)
        },
        /** Un quadretto ritoccato (se torna uguale alla base, il ritocco sparisce) */
        setCell(i, idx) {
@@ -682,7 +814,7 @@ import { nameColors } from '../../core/color-names.js';
      for (const inp of [colorsIn, stylizeIn, simplifyIn, threshIn]) inp.addEventListener('change', commitSettings);
      /** Scrive le etichette dei cursori (es. "medio" invece di "2", anche per i lettori di schermo) */
      function syncOutputs() {
-       colorsOut.textContent = colorsIn.value;
+       colorsOut.textContent = yarnsOn() ? t('crochet.yarns.colorsNote', { n: S.yarns.length }) : colorsIn.value;
        for (const [inp, out, names] of [[simplifyIn, simplifyOut, SIMPLIFY_NAMES], [stylizeIn, stylizeOut, STYLIZE_NAMES]]) {
          const name = names[Number(inp.value)];
          out.textContent = name;
@@ -693,13 +825,14 @@ import { nameColors } from '../../core/color-names.js';
      function syncStyle() {
        const v = { colors: Number(colorsIn.value), stylize: Number(stylizeIn.value), simplify: Number(simplifyIn.value) };
        let found = null;
-       for (const [id, p] of Object.entries(STYLES)) if (p.colors === v.colors && p.stylize === v.stylize && p.simplify === v.simplify) found = id;
+       // con i tuoi filati il numero di colori lo decidono loro: lo stile guarda solo Stilizza e Semplifica
+       for (const [id, p] of Object.entries(STYLES)) if ((yarnsOn() || p.colors === v.colors) && p.stylize === v.stylize && p.simplify === v.simplify) found = id;
        ws.querySelectorAll('input[name="cr-style"]').forEach((r) => { r.checked = r.value === found; });
        styleHint.textContent = found ? STYLES[found].hint : t('crochet.style.custom.hint');
      }
      ws.querySelectorAll('input[name="cr-style"]').forEach((r) => r.addEventListener('change', () => {
        const p = STYLES[r.value];
-       colorsIn.value = p.colors;
+       if (!yarnsOn()) colorsIn.value = p.colors;
        stylizeIn.value = p.stylize;
        simplifyIn.value = p.simplify;
        syncOutputs();

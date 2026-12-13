@@ -18,6 +18,14 @@
 /** Luminosità percepita (0 = nero, 255 = bianco) */
 export const luma = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 
+/** Chiaro/scuro come lo vede l'occhio, da 0 (nero) a 100 (bianco): CIE L*.
+    Serve a dire se due filati "da lontano si confondono". */
+export function lightness(r, g, b) {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const Y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return Y > 0.008856 ? 116 * Math.cbrt(Y) - 16 : 903.3 * Y;
+}
+
 /** 255, 122, 107 → "#FF7A6B" */
 export const toHex = (r, g, b) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 
