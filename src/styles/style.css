@@ -42,15 +42,15 @@
   --radius-sm: 6px;       /* bottoni, campi, elementi piccoli */
 
   /* Un colore per ogni modulo: tenui, da acquerello */
-  --c-merge: #EFB9AC;     /* corallo */
-  --c-sign: #B4CFE4;      /* azzurro */
-  --c-img2pdf: #EFD99B;   /* giallo */
-  --c-convert: #BCD8BF;   /* verde */
-  --c-zip: #CFC3E6;       /* lilla */
+  --c-merge: #F29D8A;     /* corallo */
+  --c-sign: #8FC0E8;      /* azzurro */
+  --c-img2pdf: #F5D06A;   /* giallo */
+  --c-convert: #97D0A0;   /* verde */
+  --c-zip: #BBA6EA;       /* lilla */
   /* pronti per i prossimi tool */
-  --c-crochet: #EBC0D2;   /* rosa */
+  --c-crochet: #F0A3C4;   /* rosa */
   --c-cutout: #FFA94D;    /* arancio */
-  --c-pixel: #B3DAD3;     /* verde acqua */
+  --c-pixel: #86D3C6;     /* verde acqua */
   --c-sprite: #C6F25A;    /* lime */
 
   /* Colore del modulo attivo: lo imposta ogni tool (vedi sotto) e ogni card (main.js) */
