@@ -20,6 +20,8 @@
         PIXEL<span class="logo-accent">TOOLS</span><span class="logo-cursor" aria-hidden="true"></span>
       </a>
       <span class="badge" data-t="header.badge">🔒 100% in your browser · zero servers</span>
+      <!-- Lente: solo sul telefono e solo nella dashboard; apre la ricerca nel riquadro -->
+      <button class="btn search-toggle" type="button" aria-expanded="false" aria-controls="tool-search" aria-label="Search for a tool" data-t-aria-label="dash.search"></button>
       <label class="lang-picker">
         <svg class="lang-globe" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M5 2h6v1h-6zM3 3h2v1h-2zM7 3h2v1h-2zM11 3h2v1h-2zM2 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM14 7h1v1h-1zM1 8h14v1h-14zM1 9h1v1h-1zM5 9h1v1h-1zM10 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM5 10h1v1h-1zM10 10h1v1h-1zM14 10h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM10 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM13 12h1v1h-1zM3 13h2v1h-2zM7 13h2v1h-2zM11 13h2v1h-2zM5 14h6v1h-6z"/></svg>
         <span class="sr-only" data-t="lang.label">Language</span>
@@ -37,12 +39,21 @@
     <!-- ================= DASHBOARD ================= -->
     <section id="dashboard" aria-labelledby="dash-title">
       <div class="hero">
+        <!-- I pixel colorati nell'angolo li aggiunge src/main.js -->
         <h1 id="dash-title" data-t="dash.title">What do you want to do today?</h1>
         <p data-t="dash.lead">Your files never leave your device: everything is processed right here, in the page.</p>
+        <label class="hero-search" id="tool-search">
+          <input type="search" autocomplete="off" aria-label="Search for a tool" data-t-aria-label="dash.search" placeholder="Search for a tool…" data-t-placeholder="dash.searchHint">
+        </label>
       </div>
+
+      <!-- Categorie: create da src/main.js con le sezioni del registro -->
+      <div class="categories" role="group" aria-label="Categories" data-t-aria-label="dash.categories"></div>
+      <p class="sr-only" id="dash-count" role="status"></p>
 
       <!-- Le card dei tool vengono create da src/main.js usando src/tools/registry.js -->
       <div class="tool-grid"></div>
+      <p class="dash-empty" hidden data-t="dash.noResults">No tool found. Try another word.</p>
     </section>
 
     <!-- Le aree di lavoro dei tool (src/tools/<tool>/view.html) vengono aggiunte qui quando apri un tool -->

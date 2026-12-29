@@ -1,6 +1,6 @@
 /* PixelTools — src/tools/credits/style.css · PAGINA: CREDITI E LICENZE */
 .credits-intro { margin: 0 0 8px; color: var(--muted); }
-.credits-panel .step-title { margin-top: 22px; }
+.credits-panel .step-title { margin: 22px 0 10px; }
 
 /* minmax(0, 1fr): una scheda non può allargare la pagina (telefoni stretti) */
 .credit-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }

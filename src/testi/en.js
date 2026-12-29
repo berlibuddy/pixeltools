@@ -11,6 +11,12 @@ export default {
   'footer.text': 'PixelTools · no uploads, no tracking · your files stay on your device',
   'footer.credits': 'Credits & licenses',
   'lang.label': 'Language',
+  'dash.search': 'Search for a tool',
+  'dash.searchHint': 'Search for a tool…',
+  'dash.categories': 'Categories',
+  'dash.all': 'All',
+  'dash.count': { one: '{n} tool', other: '{n} tools' },
+  'dash.noResults': 'No tool found. Try another word.',
   'ws.back': 'All tools',
   'ws.loadError': '⚠ This tool can’t be opened. Check your connection and reload the page.',
 

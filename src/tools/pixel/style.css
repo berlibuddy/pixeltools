@@ -9,7 +9,7 @@
 
 /* Scacchiera grigia: si vede dove l'immagine è trasparente */
 .px-stage {
-  background-color: #e7e7e7;
+  background-color: #EAE4D8;
   background-image:
     linear-gradient(45deg, #d6d6d6 25%, transparent 25%, transparent 75%, #d6d6d6 75%),
     linear-gradient(45deg, #d6d6d6 25%, transparent 25%, transparent 75%, #d6d6d6 75%);
