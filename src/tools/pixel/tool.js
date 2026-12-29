@@ -7,7 +7,7 @@
    ============================================================= */
    import { luma, toHex, parseHex, colorDist, nearestColor, boxSample, quantize } from '../../core/pixel-engine.js';
    import { $, $$, h, clamp } from '../../core/dom.js';
-   import { formatBytes, baseName, isImage, downloadBlob } from '../../core/files.js';
+   import { formatBytes, baseName, isImage, maybeImage, downloadBlob } from '../../core/files.js';
    import { fileToCanvas, canvasToBlob } from '../../core/images.js';
    import { setStatus, runTask, setupDropzone } from '../../core/ui.js';
    import './style.css';
@@ -393,7 +393,7 @@
    
      /* ---------- 10e. Caricamento ---------- */
      setupDropzone($('#px-dropzone'), async (files) => {
-       const file = files.find(isImage);
+       const file = files.find(isImage) || files.find(maybeImage);
        if (!file) { setStatus(status, t('pixel.error.noImage'), 'error'); return; }
        try {
          setStatus(status, t('pixel.reading'));

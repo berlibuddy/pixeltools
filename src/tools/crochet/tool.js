@@ -10,7 +10,7 @@ import { nameColors } from '../../core/color-names.js';
    import { $, $$, h, clamp } from '../../core/dom.js';
    import { createEditor, recount, paletteEntry } from './editor.js';
    import { createColorPicker } from './color-picker.js';
-   import { formatBytes, baseName, isImage, downloadBlob } from '../../core/files.js';
+   import { formatBytes, baseName, isImage, maybeImage, downloadBlob } from '../../core/files.js';
    import { fileToCanvas, canvasToBlob } from '../../core/images.js';
    import { setStatus, runTask, setupDropzone } from '../../core/ui.js';
    import { setupTabs } from '../../core/tabs.js';
@@ -865,7 +865,7 @@ import { nameColors } from '../../core/color-names.js';
    
      /* ---------- 9d. Caricamento foto ---------- */
      setupDropzone($('#cr-dropzone'), (files) => {
-       const file = files.find(isImage);
+       const file = files.find(isImage) || files.find(maybeImage);
        if (!file) { setStatus(status, t('crochet.status.notImage'), 'error'); return; }
        gridChange('photo', t('crochet.confirm.photo'), $('#cr-dropzone'), () => loadPhoto(file), () => {});
      });

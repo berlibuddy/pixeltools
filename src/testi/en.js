@@ -46,6 +46,7 @@ export default {
   // Pezzi comuni a più tool (src/core/)
   'common.wait': '⏳ Please wait…',
   'common.imageRead': 'Can’t read the image "{name}".',
+  'common.imageHeic': 'The photo "{name}" is in HEIC format and this browser can’t open it. Save it as JPG, or take a screenshot and upload that.',
   'common.imageConvert': 'Image conversion failed.',
   // Lista dei file (FileQueue in src/core/ui.js): bottoni ▲ ▼ ✕
   'common.moveUp': 'Move up',

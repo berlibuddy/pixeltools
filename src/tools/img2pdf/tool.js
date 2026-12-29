@@ -6,7 +6,7 @@
    - init: collega i comandi (riceve la <section> del tool)
    ============================================================= */
    import { $ } from '../../core/dom.js';
-   import { formatBytes, isImage, downloadBlob } from '../../core/files.js';
+   import { formatBytes, isImage, extOf, hasNoType, downloadBlob } from '../../core/files.js';
    import { fileToCanvas, canvasToBlob } from '../../core/images.js';
    import { setStatus, runTask, setupDropzone, FileQueue } from '../../core/ui.js';
    import { PDFDocument } from 'pdf-lib'; // libreria da npm (prima arrivava dalla CDN)
@@ -49,8 +49,9 @@
       * - con ricompressione o formati diversi (WebP, GIF…): passano dal canvas
       */
      async function prepareImage(file, { recompress: reencode, quality: q }) {
-       const isJpg = file.type === 'image/jpeg';
-       const isPng = file.type === 'image/png';
+       const ext = hasNoType(file) ? extOf(file.name) : '';
+       const isJpg = file.type === 'image/jpeg' || /^(jpe?g|jfif)$/.test(ext);
+       const isPng = file.type === 'image/png' || ext === 'png';
        if (!reencode && (isJpg || isPng)) return { bytes: await file.arrayBuffer(), kind: isJpg ? 'jpg' : 'png' };
    
        if (reencode) {

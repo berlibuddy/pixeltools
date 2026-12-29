@@ -8,6 +8,14 @@
    ============================================================= */
 import { t } from './lingua.js';
 
+/** È una foto HEIC/HEIF (iPhone)? Si guarda dentro il file: a volte si chiama ".jpg" lo stesso. */
+async function isHeic(file) {
+  try {
+    const head = String.fromCharCode(...new Uint8Array(await file.slice(4, 12).arrayBuffer()));
+    return /^ftyp(hei|hev|mif1|msf1)/.test(head);
+  } catch { return false; }
+}
+
 /**
  * Decodifica un file immagine. createImageBitmap è veloce e applica
  * l'orientamento EXIF (foto da smartphone); in caso di problemi usa <img>.
@@ -20,7 +28,10 @@ export async function loadBitmap(file) {
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(t('common.imageRead', { name: file.name }))); };
+      img.onerror = async () => {
+        URL.revokeObjectURL(url);
+        reject(new Error(t(await isHeic(file) ? 'common.imageHeic' : 'common.imageRead', { name: file.name })));
+      };
       img.src = url;
     });
   }

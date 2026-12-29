@@ -2,7 +2,7 @@
    PixelTools — src/core/files.js
    Aiuti per i file (condivisi da tutti i tool)
    - formatBytes, baseName, extOf: nomi e dimensioni
-   - isPdf, isImage:               che tipo di file è?
+   - isPdf, isImage, maybeImage:   che tipo di file è?
    - downloadBlob:                 fa scaricare un file
    - uniqueName:                   evita nomi doppi ("foto (2).jpg")
    - pathOf, filesFromDrop:        cartelle trascinate (per lo ZIP)
@@ -22,7 +22,13 @@
    export const baseName = (name) => name.replace(/\.[^./]+$/, '');            // "foto.jpg" → "foto"
    export const extOf = (name) => (name.match(/\.([^./]+)$/)?.[1] || '').toLowerCase();
    export const isPdf = (f) => f.type === 'application/pdf' || extOf(f.name) === 'pdf';
-   export const isImage = (f) => f.type.startsWith('image/');
+
+   // Alcuni telefoni e app non dicono il tipo del file (vuoto o "octet-stream"): allora si guarda il nome
+   const IMAGE_EXT = /^(jpe?g|jfif|png|webp|gif|bmp|avif|heic|heif)$/;
+   export const hasNoType = (f) => !f.type || f.type === 'application/octet-stream';
+   export const isImage = (f) => f.type.startsWith('image/') || (hasNoType(f) && IMAGE_EXT.test(extOf(f.name)));
+   /** Né tipo né estensione: potrebbe essere una foto, vale la pena provare ad aprirla */
+   export const maybeImage = (f) => isImage(f) || (hasNoType(f) && !extOf(f.name));
    
    /** Fa scaricare un Blob come file */
    export function downloadBlob(blob, filename) {
