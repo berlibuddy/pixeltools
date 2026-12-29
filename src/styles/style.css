@@ -333,7 +333,7 @@ main.container { padding-bottom: 56px; } /* "main.container" vince su ".containe
   align-items: center;
   gap: 8px;
 }
-/* Quadratino colorato: 64 − 2×2 (bordo) = 60, icona 48 al centro (6px per lato) */
+/* Quadratino colorato: 64 − 2×2 (bordo) = 60, icona 54 al centro (3px per lato) */
 .card-tile {
   display: flex;
   align-items: center;
@@ -376,13 +376,8 @@ main.container { padding-bottom: 56px; } /* "main.container" vince su ".containe
 }
 .card-arrow { display: block; width: 16px; height: 16px; fill: var(--paper); }
 
-/* Icona pixel: disegno 16×16 mostrato a 48px (×3) → resta nitida */
-.px-icon {
-  display: block;
-  width: 48px;
-  height: 48px;
-  fill: var(--ink);
-}
+/* Icona del tool (icon.webp, 192px): nitida anche sugli schermi densi */
+.tool-icon { display: block; width: 54px; height: 54px; }
 
 /* ---------- 5. Bottoni ---------- */
 .btn {
@@ -1079,8 +1074,8 @@ input[type="range"]::-moz-range-thumb {
   .tool-card::before { left: 12px; width: 44%; height: 20px; box-shadow: none; }
   .card-body { min-height: 0; padding: 12px; gap: 9px; box-shadow: 3px 3px 0 var(--line); }
   .card-top { gap: 6px; }
-  .card-tile { width: 48px; height: 48px; }   /* 48 − 2×2 = 44, icona 32 (6px per lato) */
-  .px-icon { width: 32px; height: 32px; }     /* 16×2 → sempre nitida */
+  .card-tile { width: 48px; height: 48px; }   /* 48 − 2×2 = 44, icona 40 (2px per lato) */
+  .tool-icon { width: 40px; height: 40px; }
   .card-tag { letter-spacing: .05em; }
   .tool-card h2 { font-size: 1.0625rem; line-height: 1.15; }
   .tool-card p { font-size: .8125rem; line-height: 1.4; }

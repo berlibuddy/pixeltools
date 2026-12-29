@@ -37,7 +37,7 @@
       ============================================================= */
    const ARROW = '<path d="M3 7h8v-2h1v1h1v1h1v2h-1v1h-1v1h-1v-2h-8z"/>';
 
-   /** SVG pixel 16×16 da markup statico nostro (registry.js / ARROW): sicuro */
+   /** SVG pixel 16×16 da markup statico nostro (ARROW, LENS…): sicuro */
    function pixelSvg(cls, shapes) {
      const tpl = document.createElement('template');
      tpl.innerHTML = `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">${shapes}</svg>`;
@@ -109,6 +109,9 @@
      });
    }
 
+   /** Icona del tool: decorativa (il nome è scritto accanto), quindi alt vuoto */
+   const toolIcon = (tool) => h('img', { class: 'tool-icon', src: tool.icon, alt: '', width: 54, height: 54, draggable: 'false' });
+
    function renderDashboard() {
      const cards = TOOLS.filter((tool) => !tool.hidden).map((tool) => {
        const card = h('a', { class: 'tool-card', href: `#${tool.id}`, dataset: { tool: tool.id } });
@@ -116,7 +119,7 @@
        card.append(
          h('div', { class: 'card-body' },
            h('div', { class: 'card-top' },
-             h('span', { class: 'card-tile' }, pixelSvg('px-icon', tool.icon)),
+             h('span', { class: 'card-tile' }, toolIcon(tool)),
              h('span', { class: 'card-tag' }, SECTIONS[tool.section] ?? tool.section),
            ),
            h('h2', {}, tool.name),
@@ -161,7 +164,7 @@
      back.prepend(pixelSvg('back-arrow', BACK_ARROW));
      header.before(back, folder);
      folder.append(header);
-     if (tool.icon) header.prepend(h('span', { class: 'card-tile' }, pixelSvg('px-icon', tool.icon)));
+     if (tool.icon) header.prepend(h('span', { class: 'card-tile' }, toolIcon(tool)));
      if (tool.section) header.querySelector('h2').before(h('span', { class: 'card-tag' }, SECTIONS[tool.section] ?? tool.section));
    }
 
