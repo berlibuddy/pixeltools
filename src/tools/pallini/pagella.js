@@ -1,8 +1,6 @@
 /* =============================================================
    PixelTools — src/tools/pallini/pagella.js
-   I due file che escono dalla Pagella (nascono qui, nel browser):
-   - reportImage:  l'immagine PNG del mese
-   - reminderFile: un promemoria .ics, da aprire nel calendario del telefono
+   L'immagine PNG del mese, da salvare o condividere (nasce qui, nel browser)
    ============================================================= */
 import { canvasToBlob } from '../../core/images.js';
 
@@ -13,7 +11,7 @@ const FONT = '"Space Grotesk", system-ui, sans-serif';
 /**
  * L'immagine del mese.
  * @param {{ title: string, total: string, lines: string[], rows: { name: string, info: string, count: number, color: string }[],
- *           footer: string, colors: { page: string, paper: string, ink: string, line: string, muted: string, accent: string, empty: string } }} data
+ *           footer: string, colors: { page: string, paper: string, ink: string, line: string, muted: string, accent: string } }} data
  */
 export async function reportImage({ title, total, lines, rows, footer, colors }) {
   await Promise.all([500, 700].map((w) => document.fonts.load(`${w} 40px "Space Grotesk"`))).catch(() => {}); // senza, si usa il carattere di riserva
@@ -84,12 +82,15 @@ export async function reportImage({ title, total, lines, rows, footer, colors })
       font(38, 700);
       ctx.fillStyle = colors.ink;
       ctx.fillText(cut(row.name, inner - infoW - 30), x, y);
-      const step = inner / 31;
-      for (let n = 0; n < 31; n++) {
+      const step = inner / 31; // un pallino per volta, solo quelli fatti
+      ctx.fillStyle = row.color;
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 3;
+      for (let n = 0; n < Math.min(row.count, 31); n++) {
         ctx.beginPath();
-        ctx.roundRect(x + n * step + 2, y + 20, step - 4, 24, 5);
-        ctx.fillStyle = n < row.count ? row.color : colors.empty;
+        ctx.arc(x + (n + 0.5) * step, y + 34, step / 2 - 3, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
     });
   }
@@ -97,26 +98,4 @@ export async function reportImage({ title, total, lines, rows, footer, colors })
   ctx.fillStyle = colors.muted;
   ctx.fillText(footer, PAD, canvas.height - 40);
   return canvasToBlob(canvas, 'image/png');
-}
-
-/** Un avviso al giorno per 30 giorni, all'ora del telefono. start = '2027-01-02', time = '19:00' */
-export function reminderFile({ text, start, time }) {
-  const plain = text.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
-  const at = `${start.replaceAll('-', '')}T${time.replace(':', '')}00`;
-  const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PixelTools//Pallini//EN',
-    'BEGIN:VEVENT', `UID:${crypto.randomUUID()}@pixeltools`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
-    `DTSTART:${at}`, 'DURATION:PT15M', 'RRULE:FREQ=DAILY;COUNT=30', `SUMMARY:${plain}`,
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${plain}`, 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR',
-  ];
-  // Regola del formato: righe di 75 byte al massimo, le altre continuano con uno spazio
-  const size = (s) => new TextEncoder().encode(s).length;
-  const fold = (line) => {
-    const out = [''];
-    for (const ch of line) { if (size(out.at(-1) + ch) > 74) out.push(' '); out[out.length - 1] += ch; }
-    return out.join('\r\n');
-  };
-  return new Blob([`${lines.map(fold).join('\r\n')}\r\n`], { type: 'text/calendar' });
 }

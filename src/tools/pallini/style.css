@@ -177,19 +177,26 @@ button.pl-cell { cursor: pointer; }
 .pl-sum .pl-label { color: var(--ink); }
 .pl-sumtotal { margin: 0 0 6px; font-size: 2.25rem; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
 .pl-sum p { overflow-wrap: anywhere; }
+.pl-sum p + p { margin-top: 2px; }
 .pl-rep { padding: 8px 0; }
 .pl-rep .pl-repname { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-.pl-rep .pl-strip { margin-top: 5px; gap: 1px; }
-.pl-rep .pl-strip span { flex: 1; height: 11px; background: #E9E2D6; border-radius: 2px; }
-.pl-rep .pl-strip .on { background: var(--dot); }
-.pl-facts { margin-top: 8px; padding-top: 12px; font-size: .95rem; color: var(--muted); border-top: 1px solid #D9D2C4; }
+.pl-repdots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pl-repdots span { width: 13px; height: 13px; background: var(--dot); border: 1.5px solid var(--line); border-radius: 50%; }
+.pl-memories, .pl-closed ul { margin: 0; padding: 0; list-style: none; }
+.pl-memories li { position: relative; padding: 5px 0 5px 26px; line-height: 1.4; overflow-wrap: anywhere; }
+.pl-memories li::before { content: '★'; position: absolute; left: 2px; color: var(--accent-ink); }
+.pl-closed summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.pl-closed summary::-webkit-details-marker { display: none; }
+.pl-closed summary::before { content: '✓'; width: 24px; padding-left: 2px; }
+.pl-closed summary::after { content: ''; width: 9px; height: 9px; margin: -4px 3px 0 auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pl-closed[open] summary::after { margin-top: 5px; transform: rotate(225deg); }
+.pl-closed li { padding: 4px 0 4px 26px; color: var(--muted); overflow-wrap: anywhere; }
 .pl-coach > p { font-weight: 500; overflow-wrap: anywhere; }
 .pl-coach .pl-chips { margin-top: 12px; }
 .pl-coach .btn { min-height: 44px; box-shadow: none; }
 .pl-coach .pl-chips [aria-pressed="true"] { color: var(--paper); background: var(--ink); }
 .pl-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding: 12px; background: var(--paper-2); border-radius: 8px; }
 .pl-tip p { flex-basis: 100%; }
-.pl-tip input[type="time"] { min-height: 44px; padding: 6px 10px; font: 600 16px var(--font-text); color: var(--ink); background: var(--paper); border: var(--border); border-radius: var(--radius-sm); }
 .pl-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .pl-actions .btn { flex: 1 1 150px; min-height: 48px; }
 

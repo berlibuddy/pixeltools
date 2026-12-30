@@ -12,7 +12,7 @@
             day = giorno in cui si fa · senza day sta nella lista del mese
             done = giorno in cui è stata fatta davvero
      month  { month }   quel mese è stato preparato: la riga "Prepara" non torna
-     answer { month, habit, answer }   Pagella: cosa ha frenato quell'abitudine
+     answer { month, habit, answer }   Pagella: com'è andata con quell'abitudine, se ha voglia di dirlo
    Giorni e mesi sono testo, nell'ora del telefono: cambiando fuso orario
    un pallino non si sposta di giorno.
    ============================================================= */
@@ -24,7 +24,7 @@ import { loadAll, newItem, saveItem, removeItem, onOtherTab } from '../../core/d
 import { downloadBlob } from '../../core/files.js';
 import { backupBox } from '../../core/backup.js';
 import { t, addTexts, lang } from '../../core/lingua.js';
-import { reportImage, reminderFile } from './pagella.js';
+import { reportImage } from './pagella.js';
 import en from './testi/en.js';
 import it from './testi/it.js';
 
@@ -64,8 +64,8 @@ function clock() {
   return { today, yesterday: addDays(today, -1), tomorrow: addDays(today, 1), time: timeOf(now), month: today.slice(0, 7), days: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() };
 }
 
-/** Pagella: le risposte possibili a "Cosa ti ha frenato?" */
-const ANSWERS = ['time', 'tired', 'forgot', 'notnow'];
+/** Pagella: le risposte possibili a "Com'è andata?" */
+const ANSWERS = ['time', 'tired', 'forgot', 'notnow', 'fine'];
 
 /** Un elemento letto da un backup è fatto come deve? (vedi i tipi in cima) */
 const isMonth = (v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
@@ -98,7 +98,7 @@ export async function init(ws, toolHooks) {
   let weekShift = 0;    // settimana mostrata: 0 = questa, -1 = la scorsa…
   let openDay = null;   // giorno aperto nella settimana, uno alla volta (null = oggi, '' = nessuno)
   let reportMonth = null; // mese della pagella (null = lo sceglie lei)
-  let remindAt = '19:00'; // ora del promemoria
+  let closedOpen = false; // pagella: aperto l'elenco delle cose fatte
   let open = null;      // riga aperta sotto un'abitudine: { habit, dot? } (dot = pallino toccato)
   let note = null;      // avviso breve al posto dei numeri: { id, text, action, fn }
   let noteTimer = 0;
@@ -652,59 +652,56 @@ export async function init(ws, toolHooks) {
   }
 
   /* ---------- Pagella ----------
-     Il mese in breve, confrontato solo con il mese prima della stessa persona.
-     A mese non finito si confrontano gli stessi giorni e si dice solo quello che
-     è cresciuto: il resto può ancora cambiare. Le domande arrivano a mese finito. */
+     Ricorda quello che è stato fatto, mai quello che manca: niente quadretti
+     vuoti, niente "in meno". Il confronto col mese prima c'è solo se è una
+     buona notizia; a mese non finito si guardano gli stessi giorni. */
   const dotsIn = (month, upTo = '31') => alive('dot').filter((x) => x.day.startsWith(month) && x.day.slice(8) <= upTo);
+  const countOf = (list, habit) => list.filter((x) => x.habit === habit.id).length;
 
   function reportOf(month, now) {
     const running = month === now.month;
     const prev = prevMonth(month);
     const dots = dotsIn(month);
     const before = dotsIn(prev, running ? now.today.slice(8) : '31');
-    const compare = dotsIn(prev).length > 0;
-    const count = (list, habit) => list.filter((x) => x.habit === habit.id).length;
-    const active = habitsOf(month);
-    const rows = alive('habit').filter((x) => active.includes(x) || count(dots, x)).sort(byOrder).map((habit) => {
-      const n = count(dots, habit);
-      const old = count(before, habit);
-      return { habit, n, goal: goalOf(habit, month), before: old, isNew: old === 0 && habit.from > prev, diff: n - old };
+    const rows = alive('habit').sort(byOrder)
+      .map((habit) => ({ habit, n: countOf(dots, habit), before: countOf(before, habit) }))
+      .filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+
+    // Da ricordare: il giorno più pieno, i record personali, i numeri raggiunti
+    const perDay = new Map();
+    dots.forEach((x) => perDay.set(x.day, (perDay.get(x.day) ?? 0) + 1));
+    const [bestDay, most] = [...perDay].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? [];
+    const best = (habit) => { // il mese migliore prima di questo
+      const months = {};
+      alive('dot').forEach((x) => { if (x.habit === habit.id && x.day.slice(0, 7) < month) { const m = x.day.slice(0, 7); months[m] = (months[m] ?? 0) + 1; } });
+      return Math.max(0, ...Object.values(months));
+    };
+    const memories = [];
+    if (most > 1) memories.push(t('pallini.report.bestDay', { day: longDay(bestDay), n: most }));
+    rows.forEach(({ habit, n }) => {
+      const old = best(habit);
+      const goal = goalOf(habit, month);
+      if (old && n > old) memories.push(t('pallini.report.record', { name: habit.name, n }));
+      else if (goal && n >= goal) memories.push(t('pallini.report.goal', { name: habit.name, goal }));
     });
-    // Stella: quella cresciuta di più, altrimenti quella con più pallini
-    const best = compare && rows.some((x) => x.diff > 0) ? 'diff' : 'n';
-    const star = rows.length > 1 ? [...rows].sort((a, b) => b[best] - a[best] || b.n - a.n)[0] : null;
-    // Giorno più forte: solo se ce n'è uno davvero
-    const week = Array(7).fill(0);
-    dots.forEach((x) => { week[toDate(x.day).getDay()] += 1; });
-    const top = Math.max(...week);
-    const strong = dots.length >= 7 && week.filter((n) => n === top).length === 1 ? dots.find((x) => toDate(x.day).getDay() === week.indexOf(top)).day : null;
     return {
-      month, prev, running, rows, compare, total: dots.length, diff: dots.length - before.length,
-      star: star?.n >= 3 ? star.habit : null,
-      strong: strong && toDate(strong).toLocaleDateString(locale, { weekday: 'long' }),
-      closed: alive('task').filter((x) => x.done?.startsWith(month)).length,
+      month, prev, running, rows, total: dots.length, more: before.length ? dots.length - before.length : 0,
+      memories: memories.slice(0, 4), // poche: devono restare in testa
+      closed: alive('task').filter((x) => x.done?.startsWith(month)).sort((a, b) => a.done.localeCompare(b.done) || byOrder(a, b)),
     };
   }
 
-  /** Le frasi in cima, uguali nella pagina e nell'immagine */
-  function reportText(rep) {
+  /** Le frasi in cima, uguali nella pagina e nell'immagine. Quella gentile cambia ogni giorno, a mese finito resta la sua */
+  function reportText(rep, now) {
+    const name = monthName(rep.prev);
     const lines = [];
-    if (rep.compare && !(rep.running && rep.diff < 0)) {
-      const name = monthName(rep.prev);
-      const when = rep.running ? t('pallini.report.atThisPoint', { month: name }) : name;
-      lines.push(t(rep.diff > 0 ? 'pallini.report.more' : rep.diff < 0 ? 'pallini.report.less' : 'pallini.report.same', { n: Math.abs(rep.diff), when }));
-    }
-    if (rep.star) lines.push(t('pallini.report.star', { name: rep.star.name }));
+    if (rep.more > 0) lines.push(t('pallini.report.more', { n: rep.more, when: rep.running ? t('pallini.report.atThisPoint', { month: name }) : name }));
+    if (rep.total) lines.push(t(`pallini.say.${rep.running ? 'running' : 'finished'}.${Number(rep.running ? now.today.slice(8) : rep.month.slice(5)) % 3}`));
+    else lines.push(t(rep.running ? 'pallini.say.start' : 'pallini.say.rest'));
     return {
       title: `${t('pallini.report.title', { month: monthName(rep.month) })}${rep.running ? ` · ${t('pallini.report.soFar')}` : ''}`,
       total: t('pallini.total', { n: rep.total }),
       lines,
-      info: (row) => {
-        const n = row.goal ? t('pallini.count', { n: row.n, goal: row.goal }) : t('pallini.countFree', { n: row.n });
-        if (!rep.compare || (rep.running && row.diff <= 0)) return n;
-        const diff = row.isNew ? t('pallini.report.new') : t(row.diff > 0 ? 'pallini.report.up' : row.diff < 0 ? 'pallini.report.down' : 'pallini.report.equal', { n: Math.abs(row.diff) });
-        return `${n} · ${diff}`;
-      },
     };
   }
 
@@ -714,9 +711,9 @@ export async function init(ws, toolHooks) {
       const color = (name) => css.getPropertyValue(name).trim();
       const blob = await reportImage({
         ...text,
-        rows: rep.rows.map((x) => ({ name: x.habit.name, info: text.info(x), count: x.n, color: color(COLORS[x.habit.color] ?? COLORS.coral) })),
+        rows: rep.rows.map((x) => ({ name: x.habit.name, info: t('pallini.countFree', { n: x.n }), count: x.n, color: color(COLORS[x.habit.color] ?? COLORS.coral) })),
         footer: 'PixelTools · Pallini',
-        colors: { page: color('--paper-2'), paper: color('--paper'), ink: color('--ink'), line: color('--line'), muted: color('--muted'), accent: color('--accent'), empty: '#E9E2D6' },
+        colors: { page: color('--paper-2'), paper: color('--paper'), ink: color('--ink'), line: color('--line'), muted: color('--muted'), accent: color('--accent') },
       });
       downloadBlob(blob, t('pallini.report.file', { month: rep.month }));
     } catch (err) {
@@ -725,16 +722,17 @@ export async function init(ws, toolHooks) {
     }
   }
 
-  /** "Due parole sul mese": una domanda sola, sull'abitudine calata di più. I consigli
-      valgono per il mese in corso, quindi la domanda c'è solo sul mese appena finito. */
+  /** "Due chiacchiere": una domanda sola e facoltativa, sul mese appena finito, per
+      l'abitudine che si è vista meno. Serve a riflettere, alleggerirla o toglierla. */
   function coach(rep, now) {
-    const box = (...children) => h('section', { class: 'pl-box pl-coach' }, h('h4', { class: 'pl-label' }, t('pallini.coach.title')), ...children);
-    if (nextMonth(rep.month) !== now.month || !rep.rows.length) return null;
-    if (!rep.compare) return box(h('p', {}, t('pallini.coach.first')));
-    const given = alive('answer').find((x) => x.month === rep.month && rep.rows.some((r) => r.habit.id === x.habit));
-    const row = given ? rep.rows.find((x) => x.habit.id === given.habit)
-      : rep.rows.filter((x) => x.diff <= -2 && !(x.habit.until <= now.month)).sort((a, b) => a.diff - b.diff)[0];
-    if (!row) return rep.rows.every((x) => x.diff >= 0) ? box(h('p', {}, t('pallini.coach.good', { month: monthName(rep.prev) }))) : null;
+    if (nextMonth(rep.month) !== now.month) return null;
+    const dots = dotsIn(rep.month);
+    const before = dotsIn(rep.prev);
+    const given = alive('answer').find((x) => x.month === rep.month && alive('habit').some((y) => y.id === x.habit));
+    const rows = habitsOf(rep.month).map((habit) => ({ habit, n: countOf(dots, habit), before: countOf(before, habit) }));
+    const row = given ? { habit: alive('habit').find((x) => x.id === given.habit), n: countOf(dots, { id: given.habit }) }
+      : rows.filter((x) => (x.n === 0 || x.before - x.n >= 2) && !(x.habit.until <= now.month)).sort((a, b) => (b.before - b.n) - (a.before - a.n))[0];
+    if (!row) return null;
 
     const { habit } = row;
     const pick = (answer) => {
@@ -745,21 +743,21 @@ export async function init(ws, toolHooks) {
       draw();
     };
     const month = monthName(now.month);
-    const tip = (key, ...children) => h('div', { class: 'pl-tip', role: 'status' }, h('p', {}, t(`pallini.coach.${key}.tip`)), ...children);
-    const done = (text) => h('div', { class: 'pl-tip', role: 'status' }, h('p', {}, text));
+    const tip = (text, ...children) => h('div', { class: 'pl-tip', role: 'status' }, h('p', {}, text), ...children);
     const act = (label, fn) => small(label, fn, { dataset: { key: 'coach-do' } });
     const tips = {
       time() {
+        const old = goalOf(habit, rep.month);
         const goal = goalOf(habit, now.month);
-        if (row.goal && goal && goal < row.goal) return done(t('pallini.coach.time.done', { month, n: goal }));
+        if (goal && goal < old) return tip(t('pallini.coach.time.done', { month, n: goal }));
         const less = Math.max(2, Math.min(goal - 1, row.n)); // vicino a quello che è riuscito davvero
-        return tip('time', less < goal && act(t('pallini.coach.time.do', { month: capital(month), n: less }), () => {
+        return tip(t('pallini.coach.time.tip'), less < goal && act(t('pallini.coach.time.do', { month, n: less }), () => {
           habit.goals = { ...habit.goals, [now.month]: less };
           save(habit);
           draw();
         }));
       },
-      tired: () => tip('tired', act(t('pallini.coach.tired.do'), () => {
+      tired: () => tip(t('pallini.coach.tired.tip'), act(t('pallini.coach.tired.do'), () => {
         const day = clock().tomorrow;
         weekShift = mondayOf(day) === mondayOf(clock().today) ? 0 : 1;
         openDay = day;
@@ -767,20 +765,15 @@ export async function init(ws, toolHooks) {
         if (phone.matches) go(1);
         form.el.querySelector('input').focus({ preventScroll: true });
       })),
-      forgot() {
-        const time = h('input', { type: 'time', value: remindAt, required: true, 'aria-label': t('pallini.coach.forgot.at'), onchange: () => { remindAt = time.value || remindAt; } });
-        return tip('forgot', time, act(t('pallini.coach.forgot.do'), () => {
-          downloadBlob(reminderFile({ text: habit.name, start: clock().tomorrow, time: time.value || remindAt }), t('pallini.coach.forgot.file'));
-          say('coach', t('pallini.coach.forgot.done'));
-          draw();
-        }), note?.id === 'coach' && h('p', {}, note.text));
-      },
+      forgot: () => tip(t('pallini.coach.forgot.tip')),
       notnow: () => (habit.until <= now.month
-        ? done(t('pallini.coach.notnow.done', { month }))
-        : tip('notnow', act(t('pallini.coach.notnow.do', { month }), () => { habit.until = now.month; save(habit); draw(); }))),
+        ? tip(t('pallini.coach.notnow.done', { month }))
+        : tip(t('pallini.coach.notnow.tip'), act(t('pallini.coach.notnow.do', { month }), () => { habit.until = now.month; save(habit); draw(); }))),
+      fine: () => tip(t('pallini.coach.fine.tip')),
     };
-    return box(
-      h('p', {}, t('pallini.coach.ask', { name: habit.name, before: row.before, n: row.n })),
+    return h('section', { class: 'pl-box pl-coach' },
+      h('h4', { class: 'pl-label' }, t('pallini.coach.title')),
+      h('p', {}, t('pallini.coach.ask', { name: habit.name, month: monthName(rep.month) })),
       h('div', { class: 'pl-chips' }, ...ANSWERS.map((x) => small(t(`pallini.coach.${x}`), () => pick(x), { 'aria-pressed': String(given?.answer === x), dataset: { key: `coach-${x}` } }))),
       given && tips[given.answer]());
   }
@@ -791,36 +784,39 @@ export async function init(ws, toolHooks) {
     const last = prevMonth(now.month);
     const month = reportMonth ?? (Number(now.today.slice(8)) <= 7 && dotsIn(last).length ? last : now.month);
     const rep = reportOf(month, now);
-    const text = reportText(rep);
-    const turn = (to, key, label, sign, off) => button({ class: 'btn pl-turn', 'aria-label': label, disabled: off, dataset: { key }, onclick: () => { reportMonth = to; draw(); } }, sign);
+    const text = reportText(rep, now);
+    const turn = (to, key, label, sign, off) => button({ class: 'btn pl-turn', 'aria-label': label, disabled: off, dataset: { key }, onclick: () => { reportMonth = to; closedOpen = false; draw(); } }, sign);
     const year = month.slice(0, 4) === now.month.slice(0, 4) ? '' : ` ${month.slice(0, 4)}`;
-    const head = h('div', { class: 'pl-head pl-weekhead' },
-      turn(prevMonth(month), 'report-prev', t('pallini.report.prev'), '‹', month <= first),
-      h('div', {}, h('h3', {}, capital(monthName(month)) + year)),
-      turn(nextMonth(month), 'report-next', t('pallini.report.next'), '›', month >= now.month));
-
-    const facts = [rep.closed > 0 && t('pallini.report.closed', { n: rep.closed }), rep.strong && t('pallini.report.bestDay', { day: rep.strong })].filter(Boolean).join(' · ');
-    const nothing = !rep.total && !rep.closed;
     const prep = monthToPrepare(now);
+    const closed = rep.closed.length > 0 && h('details', { class: 'pl-closed', open: closedOpen, ontoggle: (e) => { closedOpen = e.target.open; } },
+      h('summary', { dataset: { key: 'report-closed' } }, t('pallini.report.closed', { n: rep.closed.length })),
+      h('ul', {}, ...rep.closed.map((x) => h('li', {}, x.text))));
+
     return [
-      head,
+      h('div', { class: 'pl-head pl-weekhead' },
+        turn(prevMonth(month), 'report-prev', t('pallini.report.prev'), '‹', month <= first),
+        h('div', {}, h('h3', {}, capital(monthName(month)) + year)),
+        turn(nextMonth(month), 'report-next', t('pallini.report.next'), '›', month >= now.month)),
       h('section', { class: 'pl-box pl-sum' },
         h('h4', { class: 'pl-label' }, text.title),
         h('p', { class: 'pl-sumtotal' }, text.total),
-        h('p', {}, nothing ? t('pallini.report.empty') : text.lines.join(' '))),
-      !nothing && h('section', { class: 'pl-box' },
+        ...text.lines.map((x) => h('p', {}, x))),
+      rep.rows.length > 0 && h('section', { class: 'pl-box' },
         h('h4', { class: 'pl-label' }, t('pallini.report.habits')),
         ...rep.rows.map((row) => {
           const el = h('div', { class: 'pl-rep' },
-            h('div', { class: 'pl-line' }, h('span', { class: 'pl-repname' }, row.habit.name), h('span', { class: 'pl-info' }, text.info(row))),
-            h('div', { class: 'pl-strip', 'aria-hidden': 'true' }, ...Array.from({ length: 31 }, (_, i) => h('span', { class: i < row.n ? 'on' : null }))));
+            h('div', { class: 'pl-line' }, h('span', { class: 'pl-repname' }, row.habit.name), h('span', { class: 'pl-info' }, t('pallini.countFree', { n: row.n }))),
+            h('div', { class: 'pl-repdots', 'aria-hidden': 'true' }, ...Array.from({ length: row.n }, () => h('span'))));
           el.style.setProperty('--dot', `var(${COLORS[row.habit.color] ?? COLORS.coral})`);
           return el;
-        }),
-        facts && h('p', { class: 'pl-facts' }, capital(facts))),
+        })),
+      (rep.memories.length > 0 || closed) && h('section', { class: 'pl-box' },
+        h('h4', { class: 'pl-label' }, t('pallini.report.remember')),
+        rep.memories.length > 0 && h('ul', { class: 'pl-memories' }, ...rep.memories.map((x) => h('li', {}, x))),
+        closed),
       coach(rep, now),
-      !nothing && h('div', { class: 'pl-actions' },
-        button({ class: 'btn', dataset: { key: 'report-save' }, onclick: () => saveReport(rep, text) }, t('pallini.report.save')),
+      (rep.total > 0 || prep === nextMonth(month)) && h('div', { class: 'pl-actions' },
+        rep.total > 0 && button({ class: 'btn', dataset: { key: 'report-save' }, onclick: () => saveReport(rep, text) }, t('pallini.report.save')),
         prep === nextMonth(month) && button({ class: 'btn btn-primary', onclick: () => { if (form?.kind !== 'prep') openPrep(prep); if (phone.matches) go(0); else els.prep.scrollIntoView({ block: 'center' }); } }, `${t('pallini.prep.title', { month: monthName(prep) })} →`)),
     ].filter(Boolean);
   }
