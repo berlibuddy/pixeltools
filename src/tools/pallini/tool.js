@@ -134,6 +134,15 @@ export async function init(ws, toolHooks) {
     draw();
   }
 
+  /** Senza numero i quadretti sono i giorni del mese: se ne può segnare uno passato */
+  function addPastDot(habit, day) {
+    const dot = newItem(TOOL, 'dot', { habit: habit.id, day });
+    save(dot);
+    open = null;
+    say(habit.id, t('pallini.markedFor', { day: shortDay(day) }), t('pallini.undo'), () => { note = null; remove(dot); draw(); });
+    draw();
+  }
+
   function removeDot(habit, dot) {
     remove(dot);
     open = null;
@@ -172,18 +181,21 @@ export async function init(ws, toolHooks) {
     const goal = goalOf(habit, now.month);
     const isOpen = open?.habit === habit.id;
 
+    // Il bottone grande e i quadretti vuoti fanno la stessa cosa: segnano oggi.
+    // Se oggi c'è già un pallino si aprono le scelte, mai un secondo per sbaglio.
+    const markToday = () => {
+      const at = clock();
+      if (!dotsOf(habit, at.month).some((x) => x.day === at.today)) { addDot(habit, at); return; }
+      open = isOpen && !open.dot ? null : { habit: habit.id };
+      note = null;
+      draw();
+    };
     const main = button({
       class: `pl-dot${todays.length ? ' is-done' : ''}`,
       'aria-label': t(todays.length ? 'pallini.dot.done' : 'pallini.dot.add', { name: habit.name }),
       'aria-expanded': todays.length ? String(isOpen && !open.dot) : null,
       dataset: { key: `dot-${habit.id}` },
-      onclick: () => {
-        const at = clock();
-        if (!dotsOf(habit, at.month).some((x) => x.day === at.today)) { addDot(habit, at); return; }
-        open = isOpen && !open.dot ? null : { habit: habit.id };
-        note = null;
-        draw();
-      },
+      onclick: markToday,
     }, todays.length ? tick() : '+');
 
     let when = t('pallini.never');
@@ -205,11 +217,21 @@ export async function init(ws, toolHooks) {
         dataset: { key: `cell-${dot.id}` },
         onclick: () => { open = isOpen && open.dot === dot ? null : { habit: habit.id, dot }; note = null; draw(); },
       })
-      : h('span', { class: 'pl-cell' }));
+      : null);
+    // Quadretto vuoto: per la tastiera e i lettori di schermo c'è già il bottone grande
+    const emptyCell = () => button({ class: 'pl-cell', tabindex: '-1', 'aria-hidden': 'true', onclick: markToday });
+    const dayCell = (n) => {
+      const day = `${now.month}-${two(n)}`;
+      const dot = dots.find((x) => x.day === day);
+      if (dot) return cell(dot);
+      if (day === now.today) return emptyCell();
+      if (day > now.today) return h('span', { class: 'pl-cell' }); // il futuro non si segna
+      return button({ class: 'pl-cell', 'aria-label': t('pallini.dot.addDay', { name: habit.name, day: longDay(day) }), onclick: () => addPastDot(habit, day) });
+    };
     // Con un numero: tanti quadretti quante volte. Senza: uno per ogni giorno del mese.
     const cells = goal
-      ? Array.from({ length: Math.max(goal, dots.length) }, (_, i) => cell(dots[i]))
-      : Array.from({ length: now.days }, (_, i) => cell(dots.find((x) => Number(x.day.slice(8)) === i + 1)));
+      ? Array.from({ length: Math.max(goal, dots.length) }, (_, i) => cell(dots[i]) ?? emptyCell())
+      : Array.from({ length: now.days }, (_, i) => dayCell(i + 1));
 
     const row = h('div', { class: 'pl-habit' }, main,
       h('div', { class: 'pl-body' },

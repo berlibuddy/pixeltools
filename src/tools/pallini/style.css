@@ -45,9 +45,9 @@
 .pl-info { font-size: .8125rem; color: var(--muted); }
 .pl-info b { color: var(--ink); }
 .pl-strip { display: flex; }
-.pl-cell { flex: 1 1 0; min-width: 0; max-width: 24px; height: 26px; padding: 6px 1.5px; background: none; border: 0; }
+.pl-cell { flex: 1 1 0; min-width: 0; max-width: 24px; height: 32px; padding: 9px 1.5px; background: none; border: 0; }
 .pl-cell::before { content: ''; display: block; height: 14px; border: 1.5px solid #CFC7BA; border-radius: 3px; }
-.pl-cell.on { cursor: pointer; }
+button.pl-cell { cursor: pointer; }
 .pl-cell.on::before { background: var(--dot); border-color: var(--line); }
 .pl-cell.is-open::before { outline: 2px solid var(--ink); outline-offset: 1px; }
 .pl-strip.is-long .pl-cell { padding-inline: 1px; }
