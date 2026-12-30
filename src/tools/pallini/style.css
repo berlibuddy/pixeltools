@@ -27,6 +27,13 @@
 .pl-link { position: relative; margin-left: 8px; padding: 0; font-size: inherit; font-weight: 700; line-height: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .pl-link::after { content: ''; position: absolute; inset: -13px -10px; }   /* zona da toccare più grande, senza spostare le righe */
 
+/* ---------- Il capibara e la pianta (scena.js) ----------
+   L'altezza è fissa: la pagina non si sposta mentre la pianta cresce */
+.pl-scene { display: block; width: 100%; height: 292px; image-rendering: pixelated; }
+.pl-strip-scene { overflow: hidden; background: #E9F1E4; border: var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+.pl-strip-scene .pl-scene { height: 146px; }
+@media (max-resolution: 1.4dppx) { .pl-strip-scene .pl-scene { image-rendering: auto; } }   /* schermi normali: a metà, i pixel si perderebbero */
+
 /* ---------- Un'abitudine ---------- */
 .pl-habit { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 0; }
 .pl-dot {
@@ -79,6 +86,7 @@ button.pl-cell { cursor: pointer; }
 .pl-colors input:focus-visible + span { outline: 2px dashed var(--ink); outline-offset: 4px; }
 .pl-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .pl-more strong { flex-basis: 100%; overflow-wrap: anywhere; }
+.pl-more .hint { flex-basis: 100%; margin-top: -6px; }
 .pl-more { padding-top: 14px; border-top: 1px solid #D9D2C4; }
 
 /* ---------- Cose da fare ---------- */
@@ -175,6 +183,9 @@ button.pl-cell { cursor: pointer; }
 .pl-turn:disabled { visibility: hidden; }
 .pl-sum { background: color-mix(in srgb, var(--accent) 60%, var(--paper)); }
 .pl-sum .pl-label { color: var(--ink); }
+.pl-view .pl-sum { padding: 0; overflow: hidden; }
+.pl-sumtext { padding: 14px 18px 16px; }
+.pl-sum .pl-scene { border-bottom: var(--border); }
 .pl-sumtotal { margin: 0 0 6px; font-size: 2.25rem; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
 .pl-sum p { overflow-wrap: anywhere; }
 .pl-sum p + p { margin-top: 2px; }

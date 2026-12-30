@@ -25,6 +25,7 @@ import { downloadBlob } from '../../core/files.js';
 import { backupBox } from '../../core/backup.js';
 import { t, addTexts, lang } from '../../core/lingua.js';
 import { reportImage } from './pagella.js';
+import { createScene } from './scena.js';
 import en from './testi/en.js';
 import it from './testi/it.js';
 
@@ -91,6 +92,11 @@ export async function init(ws, toolHooks) {
   const status = $('.status', ws);
   const els = { month: $('#pl-month', ws), total: $('#pl-total', ws), habits: $('#pl-habits', ws), tasksTitle: $('#pl-tasks-title', ws), tasks: $('#pl-tasks', ws), todayBox: $('#pl-today-box', ws), todayTitle: $('#pl-today-title', ws), today: $('#pl-today', ws), week: $('#pl-view-week', ws), report: $('#pl-view-report', ws), prep: $('#pl-prep', ws) };
 
+  // Il capibara e la sua pianta: una striscia nel Mese, grande nel Riepilogo
+  const strip = createScene(0.5);
+  const stage = createScene(1);
+  $('#pl-scene', ws).append(strip.el);
+
   let items = [];
   let ready = false;
   let form = null;      // scheda aperta: { kind: 'habit' | 'task' | 'prep', page: 'month' | 'week', id, day?, el }
@@ -106,7 +112,14 @@ export async function init(ws, toolHooks) {
 
   /* ---------- Leggere ---------- */
   const byOrder = (a, b) => a.order - b.order || a.created - b.created;
-  const alive = (type) => items.filter((x) => x.type === type && !x.deleted);
+  /** Aggiunta e tolta nello stesso mese = era una prova: sparisce del tutto, con i suoi pallini */
+  const isTrial = (x) => x.type === 'habit' && x.until <= x.from;
+  function alive(type) {
+    const list = items.filter((x) => x.type === type && !x.deleted && !isTrial(x));
+    if (type !== 'dot') return list;
+    const trials = new Set(items.filter(isTrial).map((x) => x.id));
+    return trials.size ? list.filter((x) => !trials.has(x.habit)) : list;
+  }
   const habitsOf = (month) => alive('habit').filter((x) => x.from <= month && !(x.until <= month)).sort(byOrder);
   const dotsOf = (habit, month) => alive('dot')
     .filter((x) => x.habit === habit.id && x.day.startsWith(month))
@@ -351,6 +364,7 @@ export async function init(ws, toolHooks) {
     const askRemove = () => {
       const no = small(t('pallini.form.no'), showMore);
       more.replaceChildren(h('strong', {}, t('pallini.form.removeAsk', { name: habit.name })),
+        h('p', { class: 'hint' }, t(habit.from === month ? 'pallini.form.removeAll' : 'pallini.form.removeKeep')),
         small(t('pallini.form.yes'), () => {
           habit.until = month; // i mesi passati la ricordano ancora
           save(habit);
@@ -691,6 +705,15 @@ export async function init(ws, toolHooks) {
     };
   }
 
+  /** La pianta di un mese: un frutto per pallino, nell'ordine in cui sono stati segnati */
+  function showPlant(scene, month) {
+    const css = getComputedStyle(ws);
+    const colors = Object.fromEntries(alive('habit').map((x) => [x.id, css.getPropertyValue(COLORS[x.color] ?? COLORS.coral).trim()]));
+    const dots = dotsIn(month).filter((x) => colors[x.habit]).sort((a, b) => a.created - b.created);
+    scene.set(month, dots.map((x) => colors[x.habit]));
+    scene.el.setAttribute('aria-label', t('pallini.plant', { dots: t('pallini.total', { n: dots.length }) }));
+  }
+
   /** Le frasi in cima, uguali nella pagina e nell'immagine. Quella gentile cambia ogni giorno, a mese finito resta la sua */
   function reportText(rep, now) {
     const name = monthName(rep.prev);
@@ -785,6 +808,7 @@ export async function init(ws, toolHooks) {
     const month = reportMonth ?? (Number(now.today.slice(8)) <= 7 && dotsIn(last).length ? last : now.month);
     const rep = reportOf(month, now);
     const text = reportText(rep, now);
+    showPlant(stage, month);
     const turn = (to, key, label, sign, off) => button({ class: 'btn pl-turn', 'aria-label': label, disabled: off, dataset: { key }, onclick: () => { reportMonth = to; closedOpen = false; draw(); } }, sign);
     const year = month.slice(0, 4) === now.month.slice(0, 4) ? '' : ` ${month.slice(0, 4)}`;
     const prep = monthToPrepare(now);
@@ -797,10 +821,11 @@ export async function init(ws, toolHooks) {
         turn(prevMonth(month), 'report-prev', t('pallini.report.prev'), '‹', month <= first),
         h('div', {}, h('h3', {}, capital(monthName(month)) + year)),
         turn(nextMonth(month), 'report-next', t('pallini.report.next'), '›', month >= now.month)),
-      h('section', { class: 'pl-box pl-sum' },
-        h('h4', { class: 'pl-label' }, text.title),
-        h('p', { class: 'pl-sumtotal' }, text.total),
-        ...text.lines.map((x) => h('p', {}, x))),
+      h('section', { class: 'pl-box pl-sum' }, stage.el,
+        h('div', { class: 'pl-sumtext' },
+          h('h4', { class: 'pl-label' }, text.title),
+          h('p', { class: 'pl-sumtotal' }, text.total),
+          ...text.lines.map((x) => h('p', {}, x)))),
       rep.rows.length > 0 && h('section', { class: 'pl-box' },
         h('h4', { class: 'pl-label' }, t('pallini.report.habits')),
         ...rep.rows.map((row) => {
@@ -843,6 +868,7 @@ export async function init(ws, toolHooks) {
     els.today.replaceChildren(...todays.flatMap((x) => (x === late && asking ? [taskRow(x, 'month', now, true), lateAsk(x, now)] : [taskRow(x, 'month', now)])));
     drawPrep(now);
     els.month.textContent = capital(month);
+    showPlant(strip, now.month);
     els.total.textContent = t('pallini.total', { n: alive('dot').filter((x) => x.day.startsWith(now.month)).length });
 
     els.habits.replaceChildren(

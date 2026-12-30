@@ -3,6 +3,7 @@
 export default {
   'pallini.subtitle': 'Your notebook: habits, things to do and the week.',
   'pallini.total': { one: '{n} dot', other: '{n} dots' },
+  'pallini.plant': 'The capybara and your plant: {dots}',
   'pallini.note': 'Everything is saved only in this browser, on this device.',
   'pallini.error.load': '✖ Your data can’t be opened. If this is a private window, try a normal one.',
   'pallini.error.save': '✖ Saving failed: your last change will be lost if you close the page. The device may be out of space.',
@@ -43,6 +44,8 @@ export default {
   'pallini.form.done': 'Done',
   'pallini.form.close': 'Close without saving',
   'pallini.form.removeAsk': 'Remove “{name}”?',
+  'pallini.form.removeAll': 'It’s from this month: its dots go away too.',
+  'pallini.form.removeKeep': 'The dots you made stay in the Recap.',
   'pallini.form.yes': 'Yes, remove',
   'pallini.form.no': 'No',
   'pallini.form.up': '▲ Up',

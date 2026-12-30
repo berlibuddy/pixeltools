@@ -4,6 +4,7 @@
 export default {
   'pallini.subtitle': 'Il tuo quaderno: abitudini, cose da fare e settimana.',
   'pallini.total': { one: '{n} pallino', other: '{n} pallini' },
+  'pallini.plant': 'Il capibara e la tua pianta: {dots}',
   'pallini.note': 'Tutto resta salvato solo in questo browser, su questo dispositivo.',
   'pallini.error.load': '✖ Non riesco ad aprire i tuoi dati. Se sei in una finestra privata, prova in una normale.',
   'pallini.error.save': "✖ Non riesco a salvare: l'ultima modifica si perde se chiudi la pagina. Forse lo spazio sul dispositivo è finito.",
@@ -44,6 +45,8 @@ export default {
   'pallini.form.done': 'Fine',
   'pallini.form.close': 'Chiudi senza salvare',
   'pallini.form.removeAsk': 'Togliere "{name}"?',
+  'pallini.form.removeAll': 'È di questo mese: spariscono anche i suoi pallini.',
+  'pallini.form.removeKeep': 'I pallini già fatti restano nel Riepilogo.',
   'pallini.form.yes': 'Sì, togli',
   'pallini.form.no': 'No',
   'pallini.form.up': '▲ Su',
