@@ -72,6 +72,7 @@ export async function init(ws, toolHooks) {
   let form = null;      // scheda aperta: { kind: 'habit' | 'task', page: 'month' | 'week', id, day?, el }
                         // (el resta lo stesso tra un disegno e l'altro: non si perde quello che si scrive)
   let weekShift = 0;    // settimana mostrata: 0 = questa, -1 = la scorsa…
+  let openDay = null;   // giorno aperto nella settimana, uno alla volta (null = oggi, '' = nessuno)
   let open = null;      // riga aperta sotto un'abitudine: { habit, dot? } (dot = pallino toccato)
   let note = null;      // avviso breve al posto dei numeri: { id, text, action, fn }
   let noteTimer = 0;
@@ -470,21 +471,34 @@ export async function init(ws, toolHooks) {
       : `${shortDay(monday)} – ${shortDay(sunday)}`;
     const turn = (n, key, label, sign) => button({ class: 'btn pl-turn', 'aria-label': label, dataset: { key }, onclick: () => { weekShift += n; draw(); } }, sign);
 
+    // I giorni sono chiusi: si vede solo quanto c'è, e si apre quello che serve
+    const writing = form?.kind === 'task' && form.page === 'week' ? form : null;
     const days = Array.from({ length: 7 }, (_, i) => {
       const day = addDays(monday, i);
       const isToday = day === now.today;
-      const habits = alive('habit').sort(byOrder);
-      const dots = habits.flatMap((x) => alive('dot').filter((d) => d.habit === x.id && d.day === day).map(() => x));
-      const adding = form?.kind === 'task' && form.page === 'week' && form.id === 'new' && form.day === day;
-      return h('section', { class: `pl-box pl-day${isToday ? ' is-today' : ''}`, 'aria-label': longDay(day) },
-        h('div', { class: 'pl-dayhead' },
-          h('h4', {}, capital(weekday(day))),
-          isToday && h('span', { class: 'pl-now' }, t('pallini.todayName')),
+      const tasks = tasksOn(day, now.today);
+      const todo = tasks.filter((x) => !x.done).length;
+      const dots = alive('habit').sort(byOrder).flatMap((x) => alive('dot').filter((d) => d.habit === x.id && d.day === day).map(() => x));
+      const adding = writing?.id === 'new' && writing.day === day;
+      // Dove si sta scrivendo resta aperto: non si perde niente
+      const isOpen = (openDay ?? now.today) === day || adding || tasks.some((x) => x.id === writing?.id);
+
+      return h('section', { class: `pl-box pl-day${isToday ? ' is-today' : ''}${isOpen ? ' is-open' : ''}` },
+        h('h4', {}, button({
+          class: 'pl-dayhead', 'aria-expanded': String(isOpen), dataset: { key: `day-${day}` },
+          onclick: () => { openDay = isOpen ? '' : day; draw(); },
+        },
+        h('span', { class: 'pl-dayname' }, capital(weekday(day))),
+        isToday && h('span', { class: 'pl-now' }, t('pallini.todayName')),
+        h('span', { class: 'pl-daysum' },
+          tasks.length > 0 && !isOpen && h('span', { class: 'pl-count' }, todo ? t('pallini.day.todo', { n: todo }) : t('pallini.day.allDone')),
           dots.length > 0 && h('span', { class: 'pl-dots', role: 'img', 'aria-label': [...new Set(dots.map((x) => x.name))].join(', ') },
-            ...dots.map((x) => { const dot = h('span'); dot.style.background = `var(${COLORS[x.color] ?? COLORS.coral})`; return dot; })),
-          day >= now.today && !adding && button({ class: 'pl-plus', 'aria-label': t('pallini.task.newOn', { day: longDay(day) }), dataset: { key: `plus-${day}` }, onclick: () => openTaskForm({ page: 'week', day }) }, '+')),
-        ...tasksOn(day, now.today).map((x) => taskRow(x, 'week', now)),
-        adding && form.el);
+            ...dots.map((x) => { const dot = h('span'); dot.style.background = `var(${COLORS[x.color] ?? COLORS.coral})`; return dot; }))),
+        h('span', { class: 'pl-arrow', 'aria-hidden': 'true' }))),
+        isOpen && h('div', { class: 'pl-daybody' },
+          ...tasks.map((x) => taskRow(x, 'week', now)),
+          tasks.length === 0 && !adding && h('p', { class: 'hint' }, t('pallini.day.empty')),
+          adding ? form.el : day >= now.today && button({ class: 'pl-add', 'aria-label': t('pallini.task.newOn', { day: longDay(day) }), dataset: { key: `plus-${day}` }, onclick: () => openTaskForm({ page: 'week', day }) }, t('pallini.task.new'))));
     });
 
     return [
