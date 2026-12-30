@@ -139,14 +139,14 @@ export async function init(ws, toolHooks) {
     const dot = newItem(TOOL, 'dot', { habit: habit.id, day });
     save(dot);
     open = null;
-    say(habit.id, t('pallini.markedFor', { day: shortDay(day) }), t('pallini.undo'), () => { note = null; remove(dot); draw(); });
+    say(habit.id, t('pallini.markedFor', { day: shortDay(day) }));
     draw();
   }
 
   function removeDot(habit, dot) {
     remove(dot);
     open = null;
-    say(habit.id, t('pallini.removed'), t('pallini.undo'), () => { note = null; save(dot); draw(); });
+    note = null;
     draw();
   }
 
@@ -244,13 +244,40 @@ export async function init(ws, toolHooks) {
     return row;
   }
 
-  /* ---------- Scheda: nuova abitudine / modifica ---------- */
+  /* ---------- Schede: uguali per abitudini e cose da fare ----------
+     Nuova:    [Salva e prossima] (Invio) salva e resta aperta · [Fine] salva e chiude
+     Modifica: [Fine] (Invio) salva e chiude · sotto, le altre azioni
+     ✕ o Esc:  chiude senza salvare
+     submit(next) salva se c'è scritto qualcosa; next = vuole continuare */
+  function openForm({ kind, item, title, fields, focus, submit, more }) {
+    const done = (next) => (e) => { e?.preventDefault(); submit(next); };
+    const el = h('form', {
+      class: 'pl-form', novalidate: true, 'aria-label': title,
+      onsubmit: done(!item),
+      onkeydown: (e) => { if (e.key === 'Escape') closeForm(); },
+    },
+    h('div', { class: 'pl-formhead' }, h('strong', {}, title), button({ class: 'pl-x', 'aria-label': t('pallini.form.close'), onclick: closeForm }, '✕')),
+    ...fields,
+    h('div', { class: 'pl-buttons' },
+      !item && h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, t('pallini.form.next')),
+      item ? h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, t('pallini.form.done')) : small(t('pallini.form.done'), done(false))),
+    more);
+    open = null;
+    note = null;
+    form = { kind, id: item?.id ?? 'new', el };
+    draw();
+    focus.focus();
+  }
+
   function openHabitForm(habit) {
     const { month } = clock();
-    const used = habitsOf(month).map((x) => x.color);
     let goal = habit ? goalOf(habit, month) : 12;
-    let color = habit?.color ?? Object.keys(COLORS).find((c) => !used.includes(c)) ?? 'coral';
-    const id = habit?.id ?? 'new';
+    /** Il primo colore non ancora usato */
+    const freeColor = () => {
+      const used = habitsOf(month).map((x) => x.color);
+      return Object.keys(COLORS).find((c) => !used.includes(c)) ?? 'coral';
+    };
+    let color = habit?.color ?? freeColor();
 
     const name = h('input', { type: 'text', id: 'pl-f-name', maxlength: 40, autocomplete: 'off', placeholder: t('pallini.form.namePlaceholder'), value: habit?.name ?? '' });
     const out = h('output', { class: 'pl-goal' });
@@ -276,75 +303,71 @@ export async function init(ws, toolHooks) {
       list.forEach((x, n) => { if (x.order !== n + 1) { x.order = n + 1; save(x); } });
       draw();
     };
-    let sure = false;
-    const removeBtn = habit && small(t('pallini.form.remove'), () => {
-      if (!sure) { sure = true; removeBtn.textContent = t('pallini.form.removeSure'); return; }
-      habit.until = month; // i mesi passati la ricordano ancora
-      save(habit);
-      closeForm();
-    });
+    // Togliere un'abitudine chiede conferma: al posto dei bottoni, una domanda chiara
+    const more = habit && h('div', { class: 'pl-buttons pl-more' });
+    const showMore = () => more.replaceChildren(small(t('pallini.form.up'), move(-1)), small(t('pallini.form.down'), move(1)), small(t('pallini.form.remove'), askRemove));
+    const askRemove = () => {
+      const no = small(t('pallini.form.no'), showMore);
+      more.replaceChildren(h('strong', {}, t('pallini.form.removeAsk', { name: habit.name })),
+        small(t('pallini.form.yes'), () => {
+          habit.until = month; // i mesi passati la ricordano ancora
+          save(habit);
+          closeForm();
+        }), no);
+      no.focus();
+    };
+    if (habit) showMore();
 
-    const el = h('form', {
-      class: 'pl-form', novalidate: true, 'aria-label': t(habit ? 'pallini.form.edit' : 'pallini.form.new'),
-      onsubmit: (e) => {
-        e.preventDefault();
-        const text = name.value.trim();
-        if (!text) { name.focus(); return; }
-        const target = habit ?? newItem(TOOL, 'habit', { from: month, order: nextOrder('habit'), goals: {} });
-        target.name = text;
-        target.color = color;
-        if (!habit || goalOf(habit, month) !== goal) target.goals = { ...target.goals, [month]: goal };
-        save(target);
-        closeForm();
-        focusKey(`dot-${target.id}`);
+    openForm({
+      kind: 'habit', item: habit, more, focus: name,
+      title: t(habit ? 'pallini.form.edit' : 'pallini.form.new'),
+      fields: [
+        h('label', { class: 'pl-field' }, t('pallini.form.name'), name),
+        h('div', { class: 'pl-field' }, t('pallini.form.goal'),
+          h('div', { class: 'pl-stepper' }, small('−', step(-1), { 'aria-label': t('pallini.form.less') }), out, small('+', step(1), { 'aria-label': t('pallini.form.more') }))),
+        h('div', { class: 'pl-field' }, t('pallini.form.color'), swatches),
+      ],
+      submit: (next) => {
+        const text = name.value.trim() || habit?.name;
+        if (text) {
+          const target = habit ?? newItem(TOOL, 'habit', { from: month, order: nextOrder('habit'), goals: {} });
+          target.name = text;
+          target.color = color;
+          if (!habit || goalOf(habit, month) !== goal) target.goals = { ...target.goals, [month]: goal };
+          save(target);
+        }
+        if (!next) { closeForm(); return; }
+        if (text) { // pronta per la prossima, con un colore nuovo
+          name.value = '';
+          goal = 12;
+          showGoal();
+          color = freeColor();
+          swatches.querySelector(`[value="${color}"]`).checked = true;
+          draw();
+        }
+        name.focus();
       },
-      onkeydown: (e) => { if (e.key === 'Escape') closeForm(); },
-    },
-    h('label', { class: 'pl-field', for: 'pl-f-name' }, t('pallini.form.name'), name),
-    h('div', { class: 'pl-field' }, t('pallini.form.goal'),
-      h('div', { class: 'pl-stepper' }, small('−', step(-1), { 'aria-label': t('pallini.form.less') }), out, small('+', step(1), { 'aria-label': t('pallini.form.more') }))),
-    h('div', { class: 'pl-field' }, t('pallini.form.color'), swatches),
-    h('div', { class: 'pl-buttons' },
-      h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, t('pallini.form.save')),
-      small(t('pallini.form.cancel'), closeForm)),
-    habit && h('div', { class: 'pl-buttons pl-more' }, small(t('pallini.form.up'), move(-1)), small(t('pallini.form.down'), move(1)), removeBtn));
-
-    open = null;
-    note = null;
-    form = { kind: 'habit', id, el };
-    draw();
-    name.focus();
+    });
   }
 
   /* ---------- Cose da fare ---------- */
   function openTaskForm(task) {
-    const input = h('input', { type: 'text', maxlength: 120, autocomplete: 'off', 'aria-label': t('pallini.task.label'), placeholder: t('pallini.task.placeholder'), value: task?.text ?? '' });
-    const el = h('form', {
-      class: 'pl-form pl-taskform',
-      onsubmit: (e) => {
-        e.preventDefault();
+    const input = h('input', { type: 'text', maxlength: 120, autocomplete: 'off', placeholder: t('pallini.task.placeholder'), value: task?.text ?? '' });
+    openForm({
+      kind: 'task', item: task, focus: input,
+      title: t(task ? 'pallini.task.edit' : 'pallini.task.title'),
+      fields: [h('label', { class: 'pl-field' }, t('pallini.task.label'), input)],
+      more: task && h('div', { class: 'pl-buttons pl-more' }, small(t('pallini.remove'), () => { remove(task); closeForm(); })),
+      submit: (next) => {
         const text = input.value.trim();
-        if (!text) { if (!task) closeForm(); return; }
-        if (task) { task.text = text; save(task); closeForm(); return; }
-        save(newItem(TOOL, 'task', { text, month: clock().month, order: nextOrder('task'), done: null }));
-        input.value = ''; // resta aperta: di solito se ne scrivono più di una
+        if (text && task) { task.text = text; save(task); }
+        else if (text) save(newItem(TOOL, 'task', { text, month: clock().month, order: nextOrder('task'), done: null }));
+        if (!next) { closeForm(); return; }
+        input.value = '';
         draw();
         input.focus();
       },
-      onkeydown: (e) => { if (e.key === 'Escape') closeForm(); },
-    }, input, h('div', { class: 'pl-buttons' },
-      h('button', { class: 'btn btn-primary btn-small', type: 'submit' }, t(task ? 'pallini.form.save' : 'pallini.task.add')),
-      task && small(t('pallini.remove'), () => {
-        remove(task);
-        say('tasks', `${t('pallini.task.removed')}: ${task.text}`, t('pallini.undo'), () => { note = null; save(task); draw(); });
-        closeForm();
-      }),
-      small(t(task ? 'pallini.form.cancel' : 'pallini.task.close'), closeForm)));
-    open = null;
-    note = null;
-    form = { kind: 'task', id: task?.id ?? 'new', el };
-    draw();
-    input.focus();
+    });
   }
 
   function taskRow(task) {
@@ -381,7 +404,6 @@ export async function init(ws, toolHooks) {
       : t('pallini.tasks', { month });
     els.tasks.replaceChildren(
       ...(tasks.length || form?.kind === 'task' ? tasks.map(taskRow) : [h('p', { class: 'hint' }, t('pallini.tasks.empty'))]),
-      ...(note?.id === 'tasks' ? [h('p', { class: 'pl-info pl-tasknote', role: 'status' }, h('b', {}, note.text), link(note.action, note.fn, 'note-tasks'))] : []),
       form?.kind === 'task' && form.id === 'new' ? form.el : button({ class: 'pl-add', dataset: { key: 'new-task' }, onclick: () => openTaskForm(null) }, t('pallini.task.new')));
 
     // Ridisegnando, il cursore (o la tastiera del telefono) resta dov'era

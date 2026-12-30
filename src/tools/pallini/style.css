@@ -16,7 +16,7 @@
 .pl-tick svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Bottoni di solo testo: comodi col dito (44px), leggeri da vedere */
-.pl-add, .pl-link, .pl-name, .pl-pencil { font-family: var(--font-text); color: var(--ink); background: none; border: 0; cursor: pointer; }
+.pl-add, .pl-link, .pl-name, .pl-pencil, .pl-x { font-family: var(--font-text); color: var(--ink); background: none; border: 0; cursor: pointer; }
 .pl-add { min-height: 44px; margin-top: 4px; padding: 0; font-size: 1rem; font-weight: 600; color: var(--muted); }
 .pl-add:hover { color: var(--ink); }
 .pl-link { position: relative; margin-left: 8px; padding: 0; font-size: inherit; font-weight: 700; line-height: inherit; text-decoration: underline; text-underline-offset: 3px; }
@@ -58,6 +58,9 @@ button.pl-cell { cursor: pointer; }
 
 /* ---------- Schede (nuova abitudine, cosa da fare) ---------- */
 .pl-form { display: flex; flex-direction: column; gap: 14px; margin: 8px 0; padding: 14px; background: var(--paper-2); border: var(--border); border-radius: 8px; }
+.pl-formhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -8px -8px -8px 0; }
+.pl-x { width: 44px; height: 44px; font-size: 1rem; color: var(--muted); }
+.pl-x:hover { color: var(--ink); }
 .pl-field { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; font-weight: 600; }
 .pl-form input[type="text"] { min-height: 46px; font-size: 16px; }   /* 16px: sotto, l'iPhone ingrandisce la pagina */
 .pl-stepper { display: flex; align-items: center; gap: 10px; }
@@ -70,6 +73,7 @@ button.pl-cell { cursor: pointer; }
 .pl-colors input:checked + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 .pl-colors input:focus-visible + span { outline: 2px dashed var(--ink); outline-offset: 4px; }
 .pl-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.pl-more strong { flex-basis: 100%; overflow-wrap: anywhere; }
 .pl-more { padding-top: 14px; border-top: 1px solid #D9D2C4; }
 
 /* ---------- Cose da fare ---------- */
@@ -84,7 +88,6 @@ button.pl-cell { cursor: pointer; }
 .pl-task.is-done .pl-text { color: var(--muted); text-decoration: line-through; }
 .pl-pencil { flex: none; width: 44px; height: 44px; margin-right: -12px; font-size: 1.1rem; color: var(--muted); }
 .pl-pencil:hover { color: var(--ink); }
-.pl-tasknote { margin: 10px 0; font-size: .9rem; overflow-wrap: anywhere; }
 
 @media (max-width: 799px) {
   .pl-page { grid-template-columns: minmax(0, 1fr); gap: 16px; }
