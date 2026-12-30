@@ -9,11 +9,12 @@
 
   <div class="status pl-status" role="status" aria-live="polite"></div>
 
-  <!-- Telefono: due pagine affiancate, si cambia coi bottoni o scorrendo col dito.
-       Computer (da 900px): le due pagine si vedono insieme, i bottoni non servono. -->
+  <!-- Telefono: tre pagine affiancate, si cambia coi bottoni o scorrendo col dito.
+       Computer (da 900px): le pagine si vedono insieme, i bottoni non servono. -->
   <div class="pl-tabs" role="tablist" aria-label="Pages" data-t-aria-label="pallini.pages">
     <button type="button" role="tab" id="pl-tab-month" aria-controls="pl-view-month" data-t="pallini.tab.month">Month</button>
     <button type="button" role="tab" id="pl-tab-week" aria-controls="pl-view-week" data-t="pallini.tab.week">Week</button>
+    <button type="button" role="tab" id="pl-tab-report" aria-controls="pl-view-report" data-t="pallini.tab.report">Review</button>
   </div>
 
   <div class="pl-pager">
@@ -37,6 +38,7 @@
       </section>
     </div>
     <div class="pl-view" id="pl-view-week" role="tabpanel" aria-labelledby="pl-tab-week"></div>
+    <div class="pl-view" id="pl-view-report" role="tabpanel" aria-labelledby="pl-tab-report"></div>
   </div>
 
   <p class="hint pl-note" data-t="pallini.note">Everything is saved only in this browser, on this device.</p>

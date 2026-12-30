@@ -6,9 +6,11 @@
 .pl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .pl-head h3 { margin: 0; font-size: 1.75rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
 .pl-head p { color: var(--muted); }
-/* Computer: mese e settimana insieme, come la doppia pagina del quaderno */
+/* Computer: mese e settimana insieme, come la doppia pagina del quaderno; la pagella sotto la settimana */
 .pl-tabs { display: none; }
-.pl-pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
+.pl-pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; grid-template-rows: auto 1fr; }
+#pl-view-month { grid-row: 1 / 3; }
+#pl-view-week, #pl-view-report { grid-column: 2; }
 .pl-view { display: flex; flex-direction: column; gap: 16px; padding: 0 4px 4px 0; }   /* 4px: posto per le ombre */
 .pl-box { padding: 18px; background: var(--paper); border: var(--border); border-radius: 10px; box-shadow: var(--shadow); }
 .pl-label { margin: 0 0 8px; font-size: .75rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
@@ -168,6 +170,28 @@ button.pl-cell { cursor: pointer; }
 .pl-adder .btn { min-height: 46px; box-shadow: none; }
 .pl-prepbody > .btn { width: 100%; margin-top: 22px; }
 .pl-backup { margin: 14px 4px 0 0; }
+
+/* ---------- Pagella ---------- */
+.pl-turn:disabled { visibility: hidden; }
+.pl-sum { background: color-mix(in srgb, var(--accent) 60%, var(--paper)); }
+.pl-sum .pl-label { color: var(--ink); }
+.pl-sumtotal { margin: 0 0 6px; font-size: 2.25rem; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.pl-sum p { overflow-wrap: anywhere; }
+.pl-rep { padding: 8px 0; }
+.pl-rep .pl-repname { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.pl-rep .pl-strip { margin-top: 5px; gap: 1px; }
+.pl-rep .pl-strip span { flex: 1; height: 11px; background: #E9E2D6; border-radius: 2px; }
+.pl-rep .pl-strip .on { background: var(--dot); }
+.pl-facts { margin-top: 8px; padding-top: 12px; font-size: .95rem; color: var(--muted); border-top: 1px solid #D9D2C4; }
+.pl-coach > p { font-weight: 500; overflow-wrap: anywhere; }
+.pl-coach .pl-chips { margin-top: 12px; }
+.pl-coach .btn { min-height: 44px; box-shadow: none; }
+.pl-coach .pl-chips [aria-pressed="true"] { color: var(--paper); background: var(--ink); }
+.pl-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding: 12px; background: var(--paper-2); border-radius: 8px; }
+.pl-tip p { flex-basis: 100%; }
+.pl-tip input[type="time"] { min-height: 44px; padding: 6px 10px; font: 600 16px var(--font-text); color: var(--ink); background: var(--paper); border: var(--border); border-radius: var(--radius-sm); }
+.pl-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pl-actions .btn { flex: 1 1 150px; min-height: 48px; }
 
 /* Telefono e tablet: una pagina alla volta, si scorre di lato (900px anche in tool.js) */
 @media (max-width: 899px) {

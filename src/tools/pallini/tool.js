@@ -1,7 +1,7 @@
 /* =============================================================
    PixelTools — src/tools/pallini/tool.js
    TOOL — PALLINI: il quaderno (abitudini, cose da fare, settimana)
-   I dati stanno nel browser, li salva src/core/dati.js. Quattro tipi:
+   I dati stanno nel browser, li salva src/core/dati.js. Cinque tipi:
      habit  { name, color, order, from, until?, goals }
             from / until = primo mese in cui c'è / mese da cui non c'è più
             goals = { '2026-12': 12 }: il numero scelto vale da quel mese in
@@ -12,6 +12,7 @@
             day = giorno in cui si fa · senza day sta nella lista del mese
             done = giorno in cui è stata fatta davvero
      month  { month }   quel mese è stato preparato: la riga "Prepara" non torna
+     answer { month, habit, answer }   Pagella: cosa ha frenato quell'abitudine
    Giorni e mesi sono testo, nell'ora del telefono: cambiando fuso orario
    un pallino non si sposta di giorno.
    ============================================================= */
@@ -20,8 +21,10 @@ import view from './view.html?raw';
 import { $, h, clamp } from '../../core/dom.js';
 import { setStatus } from '../../core/ui.js';
 import { loadAll, newItem, saveItem, removeItem, onOtherTab } from '../../core/dati.js';
+import { downloadBlob } from '../../core/files.js';
 import { backupBox } from '../../core/backup.js';
 import { t, addTexts, lang } from '../../core/lingua.js';
+import { reportImage, reminderFile } from './pagella.js';
 import en from './testi/en.js';
 import it from './testi/it.js';
 
@@ -51,6 +54,8 @@ const weekday = (day) => toDate(day).toLocaleDateString(locale, { weekday: 'long
 const addDays = (day, n) => { const d = toDate(day); d.setDate(d.getDate() + n); return dayOf(d); };
 /** Il lunedì della settimana di quel giorno */
 const mondayOf = (day) => addDays(day, -((toDate(day).getDay() + 6) % 7));
+const prevMonth = (month) => addDays(`${month}-01`, -1).slice(0, 7);
+const nextMonth = (month) => addDays(`${month}-28`, 4).slice(0, 7);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Adesso: si ricalcola a ogni disegno, la pagina può restare aperta dopo mezzanotte */
 function clock() {
@@ -58,6 +63,9 @@ function clock() {
   const today = dayOf(now);
   return { today, yesterday: addDays(today, -1), tomorrow: addDays(today, 1), time: timeOf(now), month: today.slice(0, 7), days: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() };
 }
+
+/** Pagella: le risposte possibili a "Cosa ti ha frenato?" */
+const ANSWERS = ['time', 'tired', 'forgot', 'notnow'];
 
 /** Un elemento letto da un backup è fatto come deve? (vedi i tipi in cima) */
 const isMonth = (v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
@@ -69,6 +77,7 @@ const VALID = {
   dot: (x) => typeof x.habit === 'string' && isDay(x.day) && (x.time == null || /^\d{1,2}:\d{2}$/.test(x.time)),
   task: (x) => isText(x.text, 120) && Number.isFinite(x.order) && isMonth(x.month) && (x.day == null || isDay(x.day)) && (x.done == null || isDay(x.done)),
   month: (x) => isMonth(x.month),
+  answer: (x) => isMonth(x.month) && typeof x.habit === 'string' && ANSWERS.includes(x.answer),
 };
 const isValid = (x) => Object.hasOwn(VALID, x.type) && VALID[x.type](x);
 
@@ -80,7 +89,7 @@ function tick() {
 
 export async function init(ws, toolHooks) {
   const status = $('.status', ws);
-  const els = { month: $('#pl-month', ws), total: $('#pl-total', ws), habits: $('#pl-habits', ws), tasksTitle: $('#pl-tasks-title', ws), tasks: $('#pl-tasks', ws), todayBox: $('#pl-today-box', ws), todayTitle: $('#pl-today-title', ws), today: $('#pl-today', ws), week: $('#pl-view-week', ws), prep: $('#pl-prep', ws) };
+  const els = { month: $('#pl-month', ws), total: $('#pl-total', ws), habits: $('#pl-habits', ws), tasksTitle: $('#pl-tasks-title', ws), tasks: $('#pl-tasks', ws), todayBox: $('#pl-today-box', ws), todayTitle: $('#pl-today-title', ws), today: $('#pl-today', ws), week: $('#pl-view-week', ws), report: $('#pl-view-report', ws), prep: $('#pl-prep', ws) };
 
   let items = [];
   let ready = false;
@@ -88,6 +97,8 @@ export async function init(ws, toolHooks) {
                         // (el resta lo stesso tra un disegno e l'altro: non si perde quello che si scrive)
   let weekShift = 0;    // settimana mostrata: 0 = questa, -1 = la scorsa…
   let openDay = null;   // giorno aperto nella settimana, uno alla volta (null = oggi, '' = nessuno)
+  let reportMonth = null; // mese della pagella (null = lo sceglie lei)
+  let remindAt = '19:00'; // ora del promemoria
   let open = null;      // riga aperta sotto un'abitudine: { habit, dot? } (dot = pallino toccato)
   let note = null;      // avviso breve al posto dei numeri: { id, text, action, fn }
   let noteTimer = 0;
@@ -430,10 +441,10 @@ export async function init(ws, toolHooks) {
       choice('pallini.late.today', now.today), choice('pallini.late.tomorrow', now.tomorrow), choice('pallini.late.none', null));
   }
 
-  /** task = quella da modificare · day = nuova, già in quel giorno (dalla settimana) */
-  function openTaskForm({ task, page, day }) {
+  /** task = quella da modificare · day = nuova, già in quel giorno (dalla settimana) · text = già scritto */
+  function openTaskForm({ task, page, day, text = '' }) {
     const now = clock();
-    const input = h('input', { type: 'text', maxlength: 120, autocomplete: 'off', placeholder: t('pallini.task.placeholder'), value: task?.text ?? '' });
+    const input = h('input', { type: 'text', maxlength: 120, autocomplete: 'off', placeholder: t('pallini.task.placeholder'), value: task?.text ?? text });
     const when = day ? null : whenField(task?.day, now);
 
     // Nel giorno: si può anche prendere una cosa dalla lista del mese
@@ -640,6 +651,180 @@ export async function init(ws, toolHooks) {
     ];
   }
 
+  /* ---------- Pagella ----------
+     Il mese in breve, confrontato solo con il mese prima della stessa persona.
+     A mese non finito si confrontano gli stessi giorni e si dice solo quello che
+     è cresciuto: il resto può ancora cambiare. Le domande arrivano a mese finito. */
+  const dotsIn = (month, upTo = '31') => alive('dot').filter((x) => x.day.startsWith(month) && x.day.slice(8) <= upTo);
+
+  function reportOf(month, now) {
+    const running = month === now.month;
+    const prev = prevMonth(month);
+    const dots = dotsIn(month);
+    const before = dotsIn(prev, running ? now.today.slice(8) : '31');
+    const compare = dotsIn(prev).length > 0;
+    const count = (list, habit) => list.filter((x) => x.habit === habit.id).length;
+    const active = habitsOf(month);
+    const rows = alive('habit').filter((x) => active.includes(x) || count(dots, x)).sort(byOrder).map((habit) => {
+      const n = count(dots, habit);
+      const old = count(before, habit);
+      return { habit, n, goal: goalOf(habit, month), before: old, isNew: old === 0 && habit.from > prev, diff: n - old };
+    });
+    // Stella: quella cresciuta di più, altrimenti quella con più pallini
+    const best = compare && rows.some((x) => x.diff > 0) ? 'diff' : 'n';
+    const star = rows.length > 1 ? [...rows].sort((a, b) => b[best] - a[best] || b.n - a.n)[0] : null;
+    // Giorno più forte: solo se ce n'è uno davvero
+    const week = Array(7).fill(0);
+    dots.forEach((x) => { week[toDate(x.day).getDay()] += 1; });
+    const top = Math.max(...week);
+    const strong = dots.length >= 7 && week.filter((n) => n === top).length === 1 ? dots.find((x) => toDate(x.day).getDay() === week.indexOf(top)).day : null;
+    return {
+      month, prev, running, rows, compare, total: dots.length, diff: dots.length - before.length,
+      star: star?.n >= 3 ? star.habit : null,
+      strong: strong && toDate(strong).toLocaleDateString(locale, { weekday: 'long' }),
+      closed: alive('task').filter((x) => x.done?.startsWith(month)).length,
+    };
+  }
+
+  /** Le frasi in cima, uguali nella pagina e nell'immagine */
+  function reportText(rep) {
+    const lines = [];
+    if (rep.compare && !(rep.running && rep.diff < 0)) {
+      const name = monthName(rep.prev);
+      const when = rep.running ? t('pallini.report.atThisPoint', { month: name }) : name;
+      lines.push(t(rep.diff > 0 ? 'pallini.report.more' : rep.diff < 0 ? 'pallini.report.less' : 'pallini.report.same', { n: Math.abs(rep.diff), when }));
+    }
+    if (rep.star) lines.push(t('pallini.report.star', { name: rep.star.name }));
+    return {
+      title: `${t('pallini.report.title', { month: monthName(rep.month) })}${rep.running ? ` · ${t('pallini.report.soFar')}` : ''}`,
+      total: t('pallini.total', { n: rep.total }),
+      lines,
+      info: (row) => {
+        const n = row.goal ? t('pallini.count', { n: row.n, goal: row.goal }) : t('pallini.countFree', { n: row.n });
+        if (!rep.compare || (rep.running && row.diff <= 0)) return n;
+        const diff = row.isNew ? t('pallini.report.new') : t(row.diff > 0 ? 'pallini.report.up' : row.diff < 0 ? 'pallini.report.down' : 'pallini.report.equal', { n: Math.abs(row.diff) });
+        return `${n} · ${diff}`;
+      },
+    };
+  }
+
+  async function saveReport(rep, text) {
+    try {
+      const css = getComputedStyle(ws);
+      const color = (name) => css.getPropertyValue(name).trim();
+      const blob = await reportImage({
+        ...text,
+        rows: rep.rows.map((x) => ({ name: x.habit.name, info: text.info(x), count: x.n, color: color(COLORS[x.habit.color] ?? COLORS.coral) })),
+        footer: 'PixelTools · Pallini',
+        colors: { page: color('--paper-2'), paper: color('--paper'), ink: color('--ink'), line: color('--line'), muted: color('--muted'), accent: color('--accent'), empty: '#E9E2D6' },
+      });
+      downloadBlob(blob, t('pallini.report.file', { month: rep.month }));
+    } catch (err) {
+      console.error(err);
+      setStatus(status, t('pallini.report.error'), 'error');
+    }
+  }
+
+  /** "Due parole sul mese": una domanda sola, sull'abitudine calata di più. I consigli
+      valgono per il mese in corso, quindi la domanda c'è solo sul mese appena finito. */
+  function coach(rep, now) {
+    const box = (...children) => h('section', { class: 'pl-box pl-coach' }, h('h4', { class: 'pl-label' }, t('pallini.coach.title')), ...children);
+    if (nextMonth(rep.month) !== now.month || !rep.rows.length) return null;
+    if (!rep.compare) return box(h('p', {}, t('pallini.coach.first')));
+    const given = alive('answer').find((x) => x.month === rep.month && rep.rows.some((r) => r.habit.id === x.habit));
+    const row = given ? rep.rows.find((x) => x.habit.id === given.habit)
+      : rep.rows.filter((x) => x.diff <= -2 && !(x.habit.until <= now.month)).sort((a, b) => a.diff - b.diff)[0];
+    if (!row) return rep.rows.every((x) => x.diff >= 0) ? box(h('p', {}, t('pallini.coach.good', { month: monthName(rep.prev) }))) : null;
+
+    const { habit } = row;
+    const pick = (answer) => {
+      note = null;
+      if (given?.answer === answer) remove(given);
+      else if (given) { given.answer = answer; save(given); }
+      else save(newItem(TOOL, 'answer', { month: rep.month, habit: habit.id, answer }));
+      draw();
+    };
+    const month = monthName(now.month);
+    const tip = (key, ...children) => h('div', { class: 'pl-tip', role: 'status' }, h('p', {}, t(`pallini.coach.${key}.tip`)), ...children);
+    const done = (text) => h('div', { class: 'pl-tip', role: 'status' }, h('p', {}, text));
+    const act = (label, fn) => small(label, fn, { dataset: { key: 'coach-do' } });
+    const tips = {
+      time() {
+        const goal = goalOf(habit, now.month);
+        if (row.goal && goal && goal < row.goal) return done(t('pallini.coach.time.done', { month, n: goal }));
+        const less = Math.max(2, Math.min(goal - 1, row.n)); // vicino a quello che è riuscito davvero
+        return tip('time', less < goal && act(t('pallini.coach.time.do', { month: capital(month), n: less }), () => {
+          habit.goals = { ...habit.goals, [now.month]: less };
+          save(habit);
+          draw();
+        }));
+      },
+      tired: () => tip('tired', act(t('pallini.coach.tired.do'), () => {
+        const day = clock().tomorrow;
+        weekShift = mondayOf(day) === mondayOf(clock().today) ? 0 : 1;
+        openDay = day;
+        openTaskForm({ page: 'week', day, text: habit.name });
+        if (phone.matches) go(1);
+        form.el.querySelector('input').focus({ preventScroll: true });
+      })),
+      forgot() {
+        const time = h('input', { type: 'time', value: remindAt, required: true, 'aria-label': t('pallini.coach.forgot.at'), onchange: () => { remindAt = time.value || remindAt; } });
+        return tip('forgot', time, act(t('pallini.coach.forgot.do'), () => {
+          downloadBlob(reminderFile({ text: habit.name, start: clock().tomorrow, time: time.value || remindAt }), t('pallini.coach.forgot.file'));
+          say('coach', t('pallini.coach.forgot.done'));
+          draw();
+        }), note?.id === 'coach' && h('p', {}, note.text));
+      },
+      notnow: () => (habit.until <= now.month
+        ? done(t('pallini.coach.notnow.done', { month }))
+        : tip('notnow', act(t('pallini.coach.notnow.do', { month }), () => { habit.until = now.month; save(habit); draw(); }))),
+    };
+    return box(
+      h('p', {}, t('pallini.coach.ask', { name: habit.name, before: row.before, n: row.n })),
+      h('div', { class: 'pl-chips' }, ...ANSWERS.map((x) => small(t(`pallini.coach.${x}`), () => pick(x), { 'aria-pressed': String(given?.answer === x), dataset: { key: `coach-${x}` } }))),
+      given && tips[given.answer]());
+  }
+
+  function reportView(now) {
+    const first = [now.month, ...alive('dot').map((x) => x.day.slice(0, 7)), ...alive('task').filter((x) => x.done).map((x) => x.done.slice(0, 7))].sort()[0];
+    // Nei primi giorni del mese interessa quello appena finito
+    const last = prevMonth(now.month);
+    const month = reportMonth ?? (Number(now.today.slice(8)) <= 7 && dotsIn(last).length ? last : now.month);
+    const rep = reportOf(month, now);
+    const text = reportText(rep);
+    const turn = (to, key, label, sign, off) => button({ class: 'btn pl-turn', 'aria-label': label, disabled: off, dataset: { key }, onclick: () => { reportMonth = to; draw(); } }, sign);
+    const year = month.slice(0, 4) === now.month.slice(0, 4) ? '' : ` ${month.slice(0, 4)}`;
+    const head = h('div', { class: 'pl-head pl-weekhead' },
+      turn(prevMonth(month), 'report-prev', t('pallini.report.prev'), '‹', month <= first),
+      h('div', {}, h('h3', {}, capital(monthName(month)) + year)),
+      turn(nextMonth(month), 'report-next', t('pallini.report.next'), '›', month >= now.month));
+
+    const facts = [rep.closed > 0 && t('pallini.report.closed', { n: rep.closed }), rep.strong && t('pallini.report.bestDay', { day: rep.strong })].filter(Boolean).join(' · ');
+    const nothing = !rep.total && !rep.closed;
+    const prep = monthToPrepare(now);
+    return [
+      head,
+      h('section', { class: 'pl-box pl-sum' },
+        h('h4', { class: 'pl-label' }, text.title),
+        h('p', { class: 'pl-sumtotal' }, text.total),
+        h('p', {}, nothing ? t('pallini.report.empty') : text.lines.join(' '))),
+      !nothing && h('section', { class: 'pl-box' },
+        h('h4', { class: 'pl-label' }, t('pallini.report.habits')),
+        ...rep.rows.map((row) => {
+          const el = h('div', { class: 'pl-rep' },
+            h('div', { class: 'pl-line' }, h('span', { class: 'pl-repname' }, row.habit.name), h('span', { class: 'pl-info' }, text.info(row))),
+            h('div', { class: 'pl-strip', 'aria-hidden': 'true' }, ...Array.from({ length: 31 }, (_, i) => h('span', { class: i < row.n ? 'on' : null }))));
+          el.style.setProperty('--dot', `var(${COLORS[row.habit.color] ?? COLORS.coral})`);
+          return el;
+        }),
+        facts && h('p', { class: 'pl-facts' }, capital(facts))),
+      coach(rep, now),
+      !nothing && h('div', { class: 'pl-actions' },
+        button({ class: 'btn', dataset: { key: 'report-save' }, onclick: () => saveReport(rep, text) }, t('pallini.report.save')),
+        prep === nextMonth(month) && button({ class: 'btn btn-primary', onclick: () => { if (form?.kind !== 'prep') openPrep(prep); if (phone.matches) go(0); else els.prep.scrollIntoView({ block: 'center' }); } }, `${t('pallini.prep.title', { month: monthName(prep) })} →`)),
+    ].filter(Boolean);
+  }
+
   /* ---------- Disegno ---------- */
   function focusKey(key) { [...ws.querySelectorAll('[data-key]')].find((el) => el.dataset.key === key)?.focus({ preventScroll: true }); }
 
@@ -677,13 +862,14 @@ export async function init(ws, toolHooks) {
       ...(note?.id === 'tasks' ? [h('p', { class: 'pl-moved', role: 'status' }, note.text)] : []),
       adding ? form.el : button({ class: 'pl-add', dataset: { key: 'new-task' }, onclick: () => openTaskForm({ page: 'month' }) }, t('pallini.task.new')));
     els.week.replaceChildren(...weekView(now));
+    els.report.replaceChildren(...reportView(now));
 
     // Ridisegnando, il cursore (o la tastiera del telefono) resta dov'era
     if (typing?.isConnected) typing.focus({ preventScroll: true });
     else if (key) focusKey(key);
   }
 
-  /* ---------- Due pagine: bottoni in alto + scorrimento col dito ----------
+  /* ---------- Le pagine: bottoni in alto + scorrimento col dito ----------
      Lo scorrimento è quello del browser (scroll-snap in style.css). Qui si tengono
      d'accordo bottoni e pagina, e l'altezza segue la pagina che si vede. */
   const pager = $('.pl-pager', ws);
@@ -709,7 +895,7 @@ export async function init(ws, toolHooks) {
   tabs.forEach((tab, i) => {
     tab.addEventListener('click', () => go(i));
     tab.addEventListener('keydown', (e) => {
-      const to = { ArrowRight: 1, ArrowLeft: 0, Home: 0, End: 1 }[e.key];
+      const to = { ArrowRight: Math.min(i + 1, tabs.length - 1), ArrowLeft: Math.max(i - 1, 0), Home: 0, End: tabs.length - 1 }[e.key];
       if (to === undefined) return;
       e.preventDefault();
       go(to);
@@ -718,9 +904,12 @@ export async function init(ws, toolHooks) {
   });
   pager.addEventListener('scroll', () => {
     if (!phone.matches) return;
-    pager.style.height = `${Math.max(...views.map((v) => v.offsetHeight))}px`; // mentre si scorre si vedono tutte e due
     clearTimeout(settle);
-    settle = setTimeout(() => select(pager.scrollLeft > pager.clientWidth / 2 ? 1 : 0), 120);
+    const at = pager.scrollLeft / (views[1].offsetLeft - views[0].offsetLeft);
+    const near = clamp(Math.round(at), 0, views.length - 1);
+    if (Math.abs(at - near) < 0.005) { select(near); return; } // arrivata: subito l'altezza giusta
+    pager.style.height = `${Math.max(...views.map((v) => v.offsetHeight))}px`; // mentre si scorre se ne vedono due
+    settle = setTimeout(() => select(near), 120);
   }, { passive: true });
   phone.addEventListener('change', () => go(current, false));
   const sizes = new ResizeObserver(() => { fit(); });
