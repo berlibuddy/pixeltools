@@ -106,8 +106,8 @@ export default {
   'pallini.prep.start': 'Start {month}',
   'pallini.prep.ready': '✓ {month} is ready',
   // Pagella: ricorda quello che è stato fatto, mai quello che manca
-  'pallini.tab.report': 'Review',
-  'pallini.report.title': 'Review of {month}',
+  'pallini.tab.report': 'Recap',
+  'pallini.report.title': 'Recap of {month}',
   'pallini.report.soFar': 'so far',
   'pallini.report.prev': 'Previous month',
   'pallini.report.next': 'Next month',
