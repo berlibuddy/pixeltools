@@ -1,7 +1,7 @@
 /* Pallini — testi in INGLESE (lingua principale).
    Tono: gentile, mai un rimprovero. */
 export default {
-  'pallini.subtitle': 'Your notebook for the month: habits and things to do.',
+  'pallini.subtitle': 'Your notebook: habits, things to do and the week.',
   'pallini.total': { one: '{n} dot', other: '{n} dots' },
   'pallini.note': 'Everything is saved only in this browser, on this device.',
   'pallini.error.load': '✖ Your data can’t be opened. If this is a private window, try a normal one.',
@@ -66,4 +66,22 @@ export default {
   'pallini.task.edit': 'Edit thing to do',
   'pallini.task.label': 'What needs doing?',
   'pallini.task.placeholder': 'E.g. Back up the phone',
+  // Giorni e settimana
+  'pallini.pages': 'Pages',
+  'pallini.tab.month': 'Month',
+  'pallini.tab.week': 'Week',
+  'pallini.todayName': 'Today',
+  'pallini.tomorrowName': 'tomorrow',
+  'pallini.when': 'When?',
+  'pallini.when.none': 'Any time',
+  'pallini.when.today': 'Today',
+  'pallini.when.tomorrow': 'Tomorrow',
+  'pallini.when.other': 'Another day',
+  'pallini.task.pick': 'Or take one from this month’s list:',
+  'pallini.task.moved': '✓ “{text}” → {day}',
+  'pallini.task.from': 'from {day}',
+  'pallini.task.newOn': 'Add a thing to do for {day}',
+  'pallini.week.prev': 'Previous week',
+  'pallini.week.next': 'Next week',
+  'pallini.week.back': 'Back to today',
 };

@@ -3,26 +3,39 @@
     <a class="btn btn-small ws-back" href="#">All tools</a>
     <div>
       <h2 tabindex="-1" data-t="tool.pallini.title">Pallini</h2>
-      <p data-t="pallini.subtitle">Your notebook for the month: habits and things to do.</p>
+      <p data-t="pallini.subtitle">Your notebook: habits, things to do and the week.</p>
     </div>
   </header>
 
   <div class="status pl-status" role="status" aria-live="polite"></div>
 
-  <div class="pl-head">
-    <h3 id="pl-month"></h3>
-    <p id="pl-total"></p>
+  <!-- Telefono: due pagine affiancate, si cambia coi bottoni o scorrendo col dito.
+       Computer (da 900px): le due pagine si vedono insieme, i bottoni non servono. -->
+  <div class="pl-tabs" role="tablist" aria-label="Pages" data-t-aria-label="pallini.pages">
+    <button type="button" role="tab" id="pl-tab-month" aria-controls="pl-view-month" data-t="pallini.tab.month">Month</button>
+    <button type="button" role="tab" id="pl-tab-week" aria-controls="pl-view-week" data-t="pallini.tab.week">Week</button>
   </div>
 
-  <div class="pl-page">
-    <section class="pl-box" aria-labelledby="pl-habits-title">
-      <h4 class="pl-label" id="pl-habits-title" data-t="pallini.habits">Habits</h4>
-      <div id="pl-habits"></div>
-    </section>
-    <section class="pl-box" aria-labelledby="pl-tasks-title">
-      <h4 class="pl-label" id="pl-tasks-title"></h4>
-      <div id="pl-tasks"></div>
-    </section>
+  <div class="pl-pager">
+    <div class="pl-view" id="pl-view-month" role="tabpanel" aria-labelledby="pl-tab-month">
+      <div class="pl-head">
+        <h3 id="pl-month"></h3>
+        <p id="pl-total"></p>
+      </div>
+      <section class="pl-box" id="pl-today-box" aria-labelledby="pl-today-title" hidden>
+        <h4 class="pl-label" id="pl-today-title"></h4>
+        <div id="pl-today"></div>
+      </section>
+      <section class="pl-box" aria-labelledby="pl-habits-title">
+        <h4 class="pl-label" id="pl-habits-title" data-t="pallini.habits">Habits</h4>
+        <div id="pl-habits"></div>
+      </section>
+      <section class="pl-box" aria-labelledby="pl-tasks-title">
+        <h4 class="pl-label" id="pl-tasks-title"></h4>
+        <div id="pl-tasks"></div>
+      </section>
+    </div>
+    <div class="pl-view" id="pl-view-week" role="tabpanel" aria-labelledby="pl-tab-week"></div>
   </div>
 
   <p class="hint pl-note" data-t="pallini.note">Everything is saved only in this browser, on this device.</p>

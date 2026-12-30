@@ -2,7 +2,7 @@
    Stesse chiavi di en.js: se una manca, il tool mostra quella inglese.
    Tono: gentile, mai un rimprovero. */
 export default {
-  'pallini.subtitle': 'Il tuo quaderno del mese: abitudini e cose da fare.',
+  'pallini.subtitle': 'Il tuo quaderno: abitudini, cose da fare e settimana.',
   'pallini.total': { one: '{n} pallino', other: '{n} pallini' },
   'pallini.note': 'Tutto resta salvato solo in questo browser, su questo dispositivo.',
   'pallini.error.load': '✖ Non riesco ad aprire i tuoi dati. Se sei in una finestra privata, prova in una normale.',
@@ -67,4 +67,22 @@ export default {
   'pallini.task.edit': 'Modifica cosa da fare',
   'pallini.task.label': "Cosa c'è da fare?",
   'pallini.task.placeholder': 'Es. Backup del telefono',
+  // Giorni e settimana
+  'pallini.pages': 'Pagine',
+  'pallini.tab.month': 'Mese',
+  'pallini.tab.week': 'Settimana',
+  'pallini.todayName': 'Oggi',
+  'pallini.tomorrowName': 'domani',
+  'pallini.when': 'Quando?',
+  'pallini.when.none': 'Quando capita',
+  'pallini.when.today': 'Oggi',
+  'pallini.when.tomorrow': 'Domani',
+  'pallini.when.other': 'Altro giorno',
+  'pallini.task.pick': 'Oppure prendi dalla lista del mese:',
+  'pallini.task.moved': '✓ "{text}" → {day}',
+  'pallini.task.from': 'da {day}',
+  'pallini.task.newOn': 'Aggiungi una cosa da fare per {day}',
+  'pallini.week.prev': 'Settimana prima',
+  'pallini.week.next': 'Settimana dopo',
+  'pallini.week.back': 'Torna a oggi',
 };
