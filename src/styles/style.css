@@ -50,6 +50,7 @@
   /* pronti per i prossimi tool */
   --c-crochet: #F0A3C4;   /* rosa */
   --c-cutout: #FFA94D;    /* arancio */
+  --c-pallini: #F6B26B;   /* arancio */
   --c-pixel: #86D3C6;     /* verde acqua */
   --c-sprite: #C6F25A;    /* lime */
 
@@ -79,6 +80,7 @@
 .workspace[data-tool="zip"]      { --accent: var(--c-zip); --accent-ink: #5E4596; }
 .workspace[data-tool="crochet"]  { --accent: var(--c-crochet); --accent-ink: #8A3560; }
 .workspace[data-tool="pixel"]    { --accent: var(--c-pixel); --accent-ink: #1F6B62; }
+.workspace[data-tool="pallini"]  { --accent: var(--c-pallini); --accent-ink: #8A4B0F; }
 .workspace[data-tool="credits"]  { --accent: var(--ink); }
 
 /* ---------- 2. Base ---------- */

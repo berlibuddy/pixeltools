@@ -1,0 +1,92 @@
+/* =============================================================
+   PixelTools — src/tools/pallini/style.css
+   Pallini: il quaderno del mese. --dot = colore dell'abitudine (dal JS).
+   ============================================================= */
+.pl-status { margin: 0 0 16px; }
+.pl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 5px 14px 0; }
+.pl-head h3 { margin: 0; font-size: 1.75rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.pl-head p { color: var(--muted); }
+.pl-page { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-right: 4px; }
+.pl-box { padding: 18px; background: var(--paper); border: var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+.pl-label { margin: 0 0 8px; font-size: .75rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.pl-box .hint { padding: 6px 0; font-size: .95rem; }
+.pl-note { margin-top: 18px; }
+
+.pl-tick { display: grid; }
+.pl-tick svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Bottoni di solo testo: comodi col dito (44px), leggeri da vedere */
+.pl-add, .pl-link, .pl-name, .pl-pencil { font-family: var(--font-text); color: var(--ink); background: none; border: 0; cursor: pointer; }
+.pl-add { min-height: 44px; margin-top: 4px; padding: 0; font-size: 1rem; font-weight: 600; color: var(--muted); }
+.pl-add:hover { color: var(--ink); }
+.pl-link { position: relative; margin-left: 8px; padding: 0; font-size: inherit; font-weight: 700; line-height: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.pl-link::after { content: ''; position: absolute; inset: -13px -10px; }   /* zona da toccare più grande, senza spostare le righe */
+
+/* ---------- Un'abitudine ---------- */
+.pl-habit { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 0; }
+.pl-dot {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  font: 600 1.4rem/1 var(--font-text);
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--border);
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--line);
+  cursor: pointer;
+}
+.pl-dot.is-done { background: var(--dot); box-shadow: none; transform: translate(2px, 2px); }   /* "premuto" */
+.pl-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 10px; }
+.pl-name { max-width: 100%; margin: -8px 0; padding: 8px 0; font-size: 1rem; font-weight: 700; line-height: 1.3; text-align: left; overflow-wrap: anywhere; }
+.pl-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pl-info { font-size: .8125rem; color: var(--muted); }
+.pl-info b { color: var(--ink); }
+.pl-strip { display: flex; }
+.pl-cell { flex: 1 1 0; min-width: 0; max-width: 24px; height: 26px; padding: 6px 1.5px; background: none; border: 0; }
+.pl-cell::before { content: ''; display: block; height: 14px; border: 1.5px solid #CFC7BA; border-radius: 3px; }
+.pl-cell.on { cursor: pointer; }
+.pl-cell.on::before { background: var(--dot); border-color: var(--line); }
+.pl-cell.is-open::before { outline: 2px solid var(--ink); outline-offset: 1px; }
+.pl-strip.is-long .pl-cell { padding-inline: 1px; }
+.pl-strip.is-long .pl-cell::before { border-width: 1px; border-radius: 2px; }
+.pl-extra { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0 4px; font-size: .95rem; }
+.pl-extra .btn, .pl-buttons .btn, .pl-stepper .btn { min-height: 44px; }
+.pl-extra .btn { box-shadow: none; }
+
+/* ---------- Schede (nuova abitudine, cosa da fare) ---------- */
+.pl-form { display: flex; flex-direction: column; gap: 14px; margin: 8px 0; padding: 14px; background: var(--paper-2); border: var(--border); border-radius: 8px; }
+.pl-field { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; font-weight: 600; }
+.pl-form input[type="text"] { min-height: 46px; font-size: 16px; }   /* 16px: sotto, l'iPhone ingrandisce la pagina */
+.pl-stepper { display: flex; align-items: center; gap: 10px; }
+.pl-stepper .btn { width: 46px; padding: 0; font-size: 1.25rem; }
+.pl-goal { min-width: 104px; font-size: 1.125rem; font-weight: 700; text-align: center; }
+.pl-colors { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 4px; }
+.pl-colors label { position: relative; display: grid; place-items: center; height: 44px; cursor: pointer; }
+.pl-colors input { position: absolute; opacity: 0; }
+.pl-colors span { width: 32px; height: 32px; border: var(--border); border-radius: 50%; }
+.pl-colors input:checked + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.pl-colors input:focus-visible + span { outline: 2px dashed var(--ink); outline-offset: 4px; }
+.pl-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.pl-more { padding-top: 14px; border-top: 1px solid #D9D2C4; }
+
+/* ---------- Cose da fare ---------- */
+.pl-task { display: flex; align-items: center; gap: 4px; }
+.pl-task label { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.pl-task input { position: absolute; opacity: 0; }
+.pl-check { display: grid; place-items: center; flex: none; width: 24px; height: 24px; color: transparent; border: var(--border); border-radius: 6px; }
+.pl-check svg { width: 14px; height: 14px; }
+.pl-task input:focus-visible + .pl-check { outline: 2px dashed var(--ink); outline-offset: 2px; }
+.pl-text { min-width: 0; padding: 4px 0; line-height: 1.35; overflow-wrap: anywhere; }
+.pl-task.is-done .pl-check { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.pl-task.is-done .pl-text { color: var(--muted); text-decoration: line-through; }
+.pl-pencil { flex: none; width: 44px; height: 44px; margin-right: -12px; font-size: 1.1rem; color: var(--muted); }
+.pl-pencil:hover { color: var(--ink); }
+.pl-tasknote { margin: 10px 0; font-size: .9rem; overflow-wrap: anywhere; }
+
+@media (max-width: 799px) {
+  .pl-page { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pl-box { padding: 14px; }
+}

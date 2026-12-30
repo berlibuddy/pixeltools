@@ -9,7 +9,7 @@
      name     → titolo della card              ┐ testi da src/testi/<lingua>.js
      title    → titolo della scheda del browser │ con t('tool.<id>.name') ecc.
      desc     → descrizione della card          ┘ (sempre in en.js E in it.js)
-     section  → sezione della dashboard: pdf · images · pixel · files
+     section  → sezione della dashboard: pdf · images · pixel · files · life
                 (il nome sulla targhetta della card è in SECTIONS, qui sotto)
      accent   → colore del tool: linguetta e quadratino della card
                 (variabile CSS in src/styles/style.css)
@@ -26,6 +26,7 @@ import img2pdfIcon from './img2pdf/icon.webp';
 import convertIcon from './convert/icon.webp';
 import zipIcon from './zip/icon.webp';
 import crochetIcon from './crochet/icon.webp';
+import palliniIcon from './pallini/icon.webp';
 import pixelIcon from './pixel/icon.webp';
 
 /* Nome di ogni sezione, come appare sulla targhetta della card
@@ -35,6 +36,7 @@ export const SECTIONS = {
   images: t('section.images'),
   pixel: t('section.pixel'),
   files: t('section.files'),
+  life: t('section.life'),
 };
 
 export const TOOLS = [
@@ -107,6 +109,16 @@ export const TOOLS = [
     accent: 'var(--c-pixel)',
     icon: pixelIcon,
     load: () => import('./pixel/tool.js'),
+  },
+  {
+    id: 'pallini',
+    name: t('tool.pallini.name'),
+    title: t('tool.pallini.title'),
+    desc: t('tool.pallini.desc'),
+    section: 'life',
+    accent: 'var(--c-pallini)',
+    icon: palliniIcon,
+    load: () => import('./pallini/tool.js'),
   },
   {
     id: 'credits',

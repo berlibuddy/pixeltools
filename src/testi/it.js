@@ -24,6 +24,7 @@ export default {
   'section.pdf': 'PDF',
   'section.images': 'Immagini',
   'section.pixel': 'Creatività',
+  'section.life': 'Vita',
   'section.files': 'File',
 
   // Tool
@@ -48,6 +49,9 @@ export default {
   'tool.pixel.name': 'Foto in Pixel Art',
   'tool.pixel.title': 'Foto in Pixel Art',
   'tool.pixel.desc': "Palette retrò, dithering e contorno. Ripulisce anche la pixel art fatta con l'AI.",
+  'tool.pallini.name': 'Pallini',
+  'tool.pallini.title': 'Pallini',
+  'tool.pallini.desc': 'Il tuo quaderno del mese: abitudini da segnare con un tocco e cose da fare.',
   'tool.credits.title': 'Crediti e licenze',
   // Pezzi comuni a più tool (src/core/)
   'common.wait': '⏳ Attendi…',

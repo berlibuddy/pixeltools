@@ -24,6 +24,7 @@ export default {
   'section.pdf': 'PDF',
   'section.images': 'Images',
   'section.pixel': 'Creative',
+  'section.life': 'Life',
   'section.files': 'Files',
 
   // Tool: name = card, title = scheda del browser, desc = descrizione della card
@@ -48,6 +49,9 @@ export default {
   'tool.pixel.name': 'Photo to Pixel Art',
   'tool.pixel.title': 'Photo to Pixel Art',
   'tool.pixel.desc': 'Retro palettes, dithering and outlines. Also cleans up AI-made pixel art.',
+  'tool.pallini.name': 'Pallini',
+  'tool.pallini.title': 'Pallini',
+  'tool.pallini.desc': 'Your notebook for the month: habits you mark with one tap and things to do.',
   'tool.credits.title': 'Credits & licenses',
   // Pezzi comuni a più tool (src/core/)
   'common.wait': '⏳ Please wait…',
