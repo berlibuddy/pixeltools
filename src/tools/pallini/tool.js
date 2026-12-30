@@ -1,7 +1,7 @@
 /* =============================================================
    PixelTools — src/tools/pallini/tool.js
    TOOL — PALLINI: il quaderno (abitudini, cose da fare, settimana)
-   I dati stanno nel browser, li salva src/core/dati.js. Tre tipi:
+   I dati stanno nel browser, li salva src/core/dati.js. Quattro tipi:
      habit  { name, color, order, from, until?, goals }
             from / until = primo mese in cui c'è / mese da cui non c'è più
             goals = { '2026-12': 12 }: il numero scelto vale da quel mese in
@@ -11,6 +11,7 @@
      task   { text, order, month, day?, done }
             day = giorno in cui si fa · senza day sta nella lista del mese
             done = giorno in cui è stata fatta davvero
+     month  { month }   quel mese è stato preparato: la riga "Prepara" non torna
    Giorni e mesi sono testo, nell'ora del telefono: cambiando fuso orario
    un pallino non si sposta di giorno.
    ============================================================= */
@@ -19,6 +20,7 @@ import view from './view.html?raw';
 import { $, h, clamp } from '../../core/dom.js';
 import { setStatus } from '../../core/ui.js';
 import { loadAll, newItem, saveItem, removeItem, onOtherTab } from '../../core/dati.js';
+import { backupBox } from '../../core/backup.js';
 import { t, addTexts, lang } from '../../core/lingua.js';
 import en from './testi/en.js';
 import it from './testi/it.js';
@@ -57,6 +59,19 @@ function clock() {
   return { today, yesterday: addDays(today, -1), tomorrow: addDays(today, 1), time: timeOf(now), month: today.slice(0, 7), days: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() };
 }
 
+/** Un elemento letto da un backup è fatto come deve? (vedi i tipi in cima) */
+const isMonth = (v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+const isDay = (v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
+const isText = (v, max) => typeof v === 'string' && v.trim() !== '' && v.length <= max;
+const VALID = {
+  habit: (x) => isText(x.name, 40) && Object.hasOwn(COLORS, x.color) && Number.isFinite(x.order) && isMonth(x.from) && (x.until == null || isMonth(x.until))
+    && x.goals !== null && typeof x.goals === 'object' && Object.entries(x.goals).every(([m, n]) => isMonth(m) && Number.isInteger(n) && n >= 0 && n <= MAX_GOAL),
+  dot: (x) => typeof x.habit === 'string' && isDay(x.day) && (x.time == null || /^\d{1,2}:\d{2}$/.test(x.time)),
+  task: (x) => isText(x.text, 120) && Number.isFinite(x.order) && isMonth(x.month) && (x.day == null || isDay(x.day)) && (x.done == null || isDay(x.done)),
+  month: (x) => isMonth(x.month),
+};
+const isValid = (x) => Object.hasOwn(VALID, x.type) && VALID[x.type](x);
+
 function tick() {
   const span = h('span', { class: 'pl-tick', 'aria-hidden': 'true' });
   span.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-12"/></svg>'; // statico, nostro
@@ -65,11 +80,11 @@ function tick() {
 
 export async function init(ws, toolHooks) {
   const status = $('.status', ws);
-  const els = { month: $('#pl-month', ws), total: $('#pl-total', ws), habits: $('#pl-habits', ws), tasksTitle: $('#pl-tasks-title', ws), tasks: $('#pl-tasks', ws), todayBox: $('#pl-today-box', ws), todayTitle: $('#pl-today-title', ws), today: $('#pl-today', ws), week: $('#pl-view-week', ws) };
+  const els = { month: $('#pl-month', ws), total: $('#pl-total', ws), habits: $('#pl-habits', ws), tasksTitle: $('#pl-tasks-title', ws), tasks: $('#pl-tasks', ws), todayBox: $('#pl-today-box', ws), todayTitle: $('#pl-today-title', ws), today: $('#pl-today', ws), week: $('#pl-view-week', ws), prep: $('#pl-prep', ws) };
 
   let items = [];
   let ready = false;
-  let form = null;      // scheda aperta: { kind: 'habit' | 'task', page: 'month' | 'week', id, day?, el }
+  let form = null;      // scheda aperta: { kind: 'habit' | 'task' | 'prep', page: 'month' | 'week', id, day?, el }
                         // (el resta lo stesso tra un disegno e l'altro: non si perde quello che si scrive)
   let weekShift = 0;    // settimana mostrata: 0 = questa, -1 = la scorsa…
   let openDay = null;   // giorno aperto nella settimana, uno alla volta (null = oggi, '' = nessuno)
@@ -86,7 +101,7 @@ export async function init(ws, toolHooks) {
     .filter((x) => x.habit === habit.id && x.day.startsWith(month))
     .sort((a, b) => a.day.localeCompare(b.day) || a.created - b.created);
   /** Lista del mese: quelle senza giorno. Fatte questo mese + ancora aperte, anche dei mesi prima */
-  const tasksOf = (month) => alive('task').filter((x) => !x.day && (!x.done || x.done.startsWith(month))).sort(byOrder);
+  const tasksOf = (month) => alive('task').filter((x) => !x.day && x.month <= month && (!x.done || x.done.startsWith(month))).sort(byOrder);
   /** Il giorno in cui si vede una cosa. Se il suo giorno è passato e non è fatta, aspetta in "Oggi":
       niente liste di ritardi. Se è stata fatta dopo, resta nel giorno in cui è stata fatta. */
   function shownDay(task, today) {
@@ -397,6 +412,24 @@ export async function init(ws, toolHooks) {
     };
   }
 
+  function place(task, day) {
+    task.day = day;
+    task.order = nextOrder('task'); // in fondo al giorno dove arriva
+    save(task);
+  }
+
+  /** Era per un altro giorno: decide lei o lui cosa farne, con un tocco */
+  function lateAsk(task, now) {
+    const choice = (label, day) => small(t(label), () => {
+      place(task, day);
+      if (day !== now.today) say('tasks', t('pallini.task.moved', { text: task.text, day: day ? dayName(day) : t('pallini.listName') }));
+      draw();
+    });
+    return h('div', { class: 'pl-late' },
+      h('p', {}, t('pallini.late.ask', { day: task.day === now.yesterday ? t('pallini.yesterday') : longDay(task.day) })),
+      choice('pallini.late.today', now.today), choice('pallini.late.tomorrow', now.tomorrow), choice('pallini.late.none', null));
+  }
+
   /** task = quella da modificare · day = nuova, già in quel giorno (dalla settimana) */
   function openTaskForm({ task, page, day }) {
     const now = clock();
@@ -410,12 +443,6 @@ export async function init(ws, toolHooks) {
         const b = small(x.text, () => { place(x, day); b.remove(); draw(); if (!pick.querySelector('.btn')) pick.remove(); });
         return b;
       })));
-
-    function place(x, target) {
-      x.day = target;
-      x.order = nextOrder('task'); // in fondo al giorno dove arriva
-      save(x);
-    }
 
     openForm({
       kind: 'task', item: task, page, day, focus: input,
@@ -451,15 +478,117 @@ export async function init(ws, toolHooks) {
     return longDay(day);
   }
 
-  function taskRow(task, page, now) {
+  function taskRow(task, page, now, asked = false) {
     if (form?.kind === 'task' && form.page === page && form.id === task.id) return form.el;
     const box = h('input', { type: 'checkbox', dataset: { key: `${page}-task-${task.id}` }, onchange: () => { task.done = box.checked ? clock().today : null; save(task); draw(); } });
     box.checked = Boolean(task.done);
-    const late = task.day && !task.done && task.day < now.today;
+    const late = task.day && !task.done && task.day < now.today && !asked; // con la domanda sotto, il giorno è già scritto lì
     return h('div', { class: `pl-task${task.done ? ' is-done' : ''}` },
       h('label', {}, box, h('span', { class: 'pl-check' }, tick()),
         h('span', { class: 'pl-text' }, task.text, late && h('small', {}, t('pallini.task.from', { day: task.day === now.yesterday ? t('pallini.yesterday') : shortDay(task.day) })))),
       button({ class: 'pl-pencil', 'aria-label': t('pallini.edit', { name: task.text }), dataset: { key: `${page}-edit-${task.id}` }, onclick: () => openTaskForm({ task, page }) }, '✎'));
+  }
+
+  /* ---------- Prepara il mese ----------
+     Negli ultimi 3 giorni si prepara il mese dopo; nei primi 7 quello appena
+     iniziato, se c'è qualcosa dai mesi prima. Una riga chiusa: chi non la
+     vuole la ignora, le abitudini ripartono comunque da sole. */
+  function monthToPrepare(now) {
+    const date = Number(now.today.slice(8));
+    const next = addDays(`${now.month}-${two(now.days)}`, 1).slice(0, 7);
+    let month = null;
+    if (date > now.days - 3) month = next;
+    else if (date <= 7) month = now.month;
+    if (!month || alive('month').some((x) => x.month === month)) return null;
+    const before = habitsOf(month).some((x) => x.from < month) || tasksOf(month).some((x) => !x.done && x.month < month);
+    return before ? month : null;
+  }
+
+  function openPrep(month) {
+    const free = () => { const used = rows.map((x) => x.color); return Object.keys(COLORS).find((c) => !used.includes(c)) ?? 'coral'; };
+    const rows = habitsOf(month).map((habit) => ({ habit, name: habit.name, color: habit.color, goal: goalOf(habit, month) }));
+    const left = tasksOf(month).filter((x) => !x.done).map((task) => ({ task, text: task.text, keep: true }));
+
+    // Si cambia tutto qui dentro; si salva solo con "Inizia"
+    const habitList = h('div');
+    const taskList = h('div');
+    function habitLine(row) {
+      const out = h('output', {});
+      const show = () => { out.textContent = row.goal || t('pallini.form.goalFree'); };
+      const step = (n, label, sign) => small(sign, () => { row.goal = clamp(row.goal + n, 0, MAX_GOAL); show(); }, { 'aria-label': `${row.name}: ${t(label)}` });
+      show();
+      const dot = h('span', { class: 'pl-swatch' });
+      dot.style.background = `var(${COLORS[row.color] ?? COLORS.coral})`;
+      return h('div', { class: 'pl-prepline' }, dot, h('span', { class: 'pl-prepname' }, row.name), step(-1, 'pallini.form.less', '−'), out, step(1, 'pallini.form.more', '+'));
+    }
+    function taskLine(row) {
+      const name = h('span', { class: 'pl-prepname' }, row.text);
+      const keep = button({ onclick: () => set(true) }, t('pallini.prep.keep'));
+      const drop = button({ onclick: () => set(false) }, t('pallini.prep.drop'));
+      const set = (v) => {
+        row.keep = v;
+        keep.setAttribute('aria-pressed', String(v));
+        drop.setAttribute('aria-pressed', String(!v));
+        name.classList.toggle('is-dropped', !v);
+      };
+      set(row.keep);
+      return h('div', { class: 'pl-prepline' }, name, h('span', { class: 'pl-pair', role: 'group', 'aria-label': row.text }, keep, drop));
+    }
+    /** Campo + "Aggiungi": Invio aggiunge, non chiude */
+    function adder(label, max, add) {
+      const input = h('input', { type: 'text', maxlength: max, autocomplete: 'off', placeholder: label, 'aria-label': label });
+      const go = () => { const text = input.value.trim(); if (text) add(text); input.value = ''; input.focus(); };
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      return { input, commit: () => { if (input.value.trim()) go(); }, el: h('div', { class: 'pl-adder' }, input, small(t('pallini.prep.add'), go)) };
+    }
+    const newHabit = adder(t('pallini.prep.newHabit'), 40, (name) => { const row = { name, color: free(), goal: 12 }; rows.push(row); habitList.append(habitLine(row)); });
+    const newTask = adder(t('pallini.prep.newTask'), 120, (text) => { const row = { text, keep: true }; left.push(row); taskList.append(taskLine(row)); });
+    habitList.append(...rows.map(habitLine));
+    taskList.append(...left.map(taskLine));
+
+    const start = h('button', { class: 'btn btn-primary', type: 'submit' }, t('pallini.prep.start', { month: monthName(month) }));
+    const el = h('form', {
+      class: 'pl-prepbody', novalidate: true,
+      onkeydown: (e) => { if (e.key === 'Escape') closeForm(); },
+      onsubmit: (e) => {
+        e.preventDefault();
+        newHabit.commit(); // scritto ma non ancora aggiunto: non si perde
+        newTask.commit();
+        rows.forEach((row) => {
+          if (!row.habit) save(newItem(TOOL, 'habit', { name: row.name, color: row.color, order: nextOrder('habit'), from: month, goals: { [month]: row.goal } }));
+          else if (goalOf(row.habit, month) !== row.goal) { row.habit.goals = { ...row.habit.goals, [month]: row.goal }; save(row.habit); }
+        });
+        left.forEach((row) => {
+          if (row.task && !row.keep) remove(row.task);
+          else if (!row.task && row.keep) save(newItem(TOOL, 'task', { text: row.text, month, day: null, order: nextOrder('task'), done: null }));
+        });
+        save(newItem(TOOL, 'month', { month }));
+        say('prep', t('pallini.prep.ready', { month: capital(monthName(month)) }));
+        closeForm();
+      },
+    },
+    h('p', { class: 'hint' }, t('pallini.prep.text')),
+    h('h5', { class: 'pl-label' }, t('pallini.prep.left')), taskList, newTask.el,
+    h('h5', { class: 'pl-label' }, t('pallini.prep.habits')), habitList, newHabit.el,
+    start);
+    open = null;
+    note = null;
+    form = { kind: 'prep', page: 'month', id: month, el };
+    draw();
+  }
+
+  function drawPrep(now) {
+    const opened = form?.kind === 'prep';
+    const month = opened ? form.id : monthToPrepare(now);
+    const done = note?.id === 'prep';
+    els.prep.hidden = !month && !done;
+    if (els.prep.hidden) return;
+    els.prep.classList.toggle('is-open', opened);
+    els.prep.replaceChildren(...(done
+      ? [h('p', { class: 'pl-prepdone', role: 'status' }, note.text)]
+      : [h('h4', {}, button({ class: 'pl-dayhead', 'aria-expanded': String(opened), dataset: { key: 'prep' }, onclick: () => { if (opened) closeForm(); else openPrep(month); } },
+        h('span', {}, t('pallini.prep.title', { month: monthName(month) })), h('span', { class: 'pl-arrow', 'aria-hidden': 'true' }))),
+      ...(opened ? [form.el] : [])]));
   }
 
   /* ---------- La settimana ---------- */
@@ -527,7 +656,11 @@ export async function init(ws, toolHooks) {
     const todays = tasksOn(now.today, now.today);
     els.todayBox.hidden = todays.length === 0; // compare solo quando serve
     els.todayTitle.textContent = `${t('pallini.todayName')} · ${weekday(now.today)}`;
-    els.today.replaceChildren(...todays.map((x) => taskRow(x, 'month', now)));
+    // La domanda solo sulla prima cosa rimasta indietro: una alla volta, niente interrogatori
+    const late = todays.find((x) => !x.done && x.day < now.today);
+    const asking = late && form?.id !== late.id;
+    els.today.replaceChildren(...todays.flatMap((x) => (x === late && asking ? [taskRow(x, 'month', now, true), lateAsk(x, now)] : [taskRow(x, 'month', now)])));
+    drawPrep(now);
     els.month.textContent = capital(month);
     els.total.textContent = t('pallini.total', { n: alive('dot').filter((x) => x.day.startsWith(now.month)).length });
 
@@ -599,6 +732,13 @@ export async function init(ws, toolHooks) {
   onOtherTab(TOOL, refresh);
   // Tornando sulla pagina il giorno può essere cambiato
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !ws.hidden && !form) draw(); });
+  $('.pl-backup', ws).append(backupBox({
+    tool: TOOL,
+    isValid,
+    describe: (list) => [['habit', 'pallini.n.habit'], ['dot', 'pallini.total'], ['task', 'pallini.n.task']]
+      .map(([type, key]) => t(key, { n: list.filter((x) => x.type === type).length })).join(' · '),
+    onImport: () => { form = null; load(); },
+  }));
   toolHooks[TOOL] = () => { if (!form) draw(); };
   load();
 }

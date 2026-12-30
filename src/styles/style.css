@@ -735,6 +735,19 @@ input[type="range"]::-moz-range-thumb {
 
 .hint { color: var(--muted); font-size: .85rem; }
 
+/* Backup (src/core/backup.js): una riga chiusa, si apre al tocco */
+.backup { background: var(--paper); border: var(--border); border-radius: 10px; }
+.backup summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 54px; padding: 8px 14px; cursor: pointer; list-style: none; }
+.backup summary::-webkit-details-marker { display: none; }
+.backup summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: -4px 3px 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.backup[open] summary::after { margin-top: 5px; transform: rotate(225deg); }
+.backup-when { margin-left: auto; font-size: .875rem; color: var(--muted); }
+.backup-area { display: flex; flex-direction: column; gap: 14px; max-width: 620px; padding: 4px 14px 16px; font-size: .95rem; }
+.backup-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.backup-area .btn { min-height: 44px; }
+.backup-choice { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 12px; align-items: center; color: var(--muted); }
+.backup-msg { font-weight: 600; }
+
 /* Azioni & stato */
 .actions {
   display: flex;

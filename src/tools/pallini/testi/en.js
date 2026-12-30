@@ -87,4 +87,25 @@ export default {
   'pallini.week.prev': 'Previous week',
   'pallini.week.next': 'Next week',
   'pallini.week.back': 'Back to today',
+  // Una cosa rimasta indietro
+  'pallini.late.ask': 'This was for {day}. Doing it today?',
+  'pallini.late.today': 'Yes, today',
+  'pallini.late.tomorrow': 'Tomorrow',
+  'pallini.late.none': 'Any time',
+  'pallini.listName': 'this month’s list',
+  // Prepara il mese
+  'pallini.prep.title': 'Prepare {month}',
+  'pallini.prep.text': 'A fresh page: what you’ve done stays saved.',
+  'pallini.prep.left': 'Left over',
+  'pallini.prep.keep': 'Keep',
+  'pallini.prep.drop': 'Drop',
+  'pallini.prep.habits': 'Habits · how many times',
+  'pallini.prep.newHabit': 'New habit',
+  'pallini.prep.newTask': 'New thing to do',
+  'pallini.prep.add': 'Add',
+  'pallini.prep.start': 'Start {month}',
+  'pallini.prep.ready': '✓ {month} is ready',
+  // Cosa c'è in un backup
+  'pallini.n.habit': { one: '{n} habit', other: '{n} habits' },
+  'pallini.n.task': { one: '{n} thing to do', other: '{n} things to do' },
 };

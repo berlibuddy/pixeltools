@@ -19,6 +19,8 @@
    - newItem(…)         crea un elemento (non lo salva)
    - saveItem(item)     salva; la promessa finisce quando è scritto davvero
    - removeItem(item)   lo segna come cancellato (saveItem lo riporta in vita)
+   - exportAll(tool)    tutto, anche i cancellati (per il backup, vedi backup.js)
+   - importAll(…)       rimette gli elementi di un backup
    - onOtherTab(tool, fn)  avvisa se un'altra scheda del browser ha salvato
    ============================================================= */
 const DB_NAME = 'pixeltools-dati'; // l'indirizzo github.io è condiviso con altri siti: nome chiaro
@@ -45,10 +47,14 @@ function openDb() {
 }
 
 export async function loadAll(tool) {
+  return (await exportAll(tool)).filter((item) => !item.deleted);
+}
+
+export async function exportAll(tool) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const req = db.transaction(STORE).objectStore(STORE).index('tool').getAll(tool);
-    req.onsuccess = () => resolve(req.result.filter((item) => !item.deleted));
+    req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
@@ -76,6 +82,29 @@ async function write(item) {
 
 export function saveItem(item) { delete item.deleted; return write(item); }
 export function removeItem(item) { item.deleted = true; return write(item); }
+
+/**
+ * Rimette gli elementi di un backup. Tutto o niente: se qualcosa va storto non cambia nulla.
+ *  merge:   aggiunge quello che manca; se un elemento c'è già tiene il più recente
+ *  replace: alla fine ci sono solo gli elementi del backup
+ */
+export async function importAll(tool, items, mode) {
+  const now = Date.now();
+  const mine = new Map((await exportAll(tool)).map((x) => [x.id, x]));
+  const changes = mode === 'replace'
+    ? [...items.map((x) => ({ ...x, updated: now })),
+      ...[...mine.values()].filter((x) => !x.deleted && !items.some((y) => y.id === x.id)).map((x) => ({ ...x, deleted: true, updated: now }))]
+    : items.filter((x) => !mine.has(x.id) || x.updated > mine.get(x.id).updated);
+  const db = await openDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    changes.forEach((x) => tx.objectStore(STORE).put(x));
+    tx.oncomplete = resolve;
+    tx.onerror = tx.onabort = () => reject(tx.error ?? new Error('scrittura annullata'));
+  });
+  channel?.postMessage(tool);
+  askToKeep();
+}
 
 export function onOtherTab(tool, fn) {
   channel?.addEventListener('message', (e) => { if (e.data === tool) fn(); });
