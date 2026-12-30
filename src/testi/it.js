@@ -20,6 +20,16 @@ export default {
   'ws.back': 'Tutti gli strumenti',
   'ws.loadError': '⚠ Non riesco ad aprire questo strumento. Controlla la connessione e ricarica la pagina.',
 
+  // App sul telefono (src/core/app.js)
+  'app.install': "Installa l'app",
+  'app.close': 'Chiudi',
+  'app.updateTitle': "C'è una versione nuova",
+  'app.updateText': 'Finisci pure quello che stai facendo, poi tocca Aggiorna.',
+  'app.update': 'Aggiorna',
+  'app.appleTitle': 'Mettila sulla schermata Home',
+  'app.appleSteps': 'Tocca Condividi nel browser, poi "Aggiungi alla schermata Home".',
+  'app.appleData': "L'app parte vuota: se qui hai già dei dati in Pallini, salva prima un backup e poi caricalo nell'app.",
+
   // Categorie delle card
   'section.pdf': 'PDF',
   'section.images': 'Immagini',

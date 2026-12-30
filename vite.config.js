@@ -1,5 +1,6 @@
 // Configurazione di Vite: il sito vive su https://berlibuddy.github.io/pixeltools/
 import { defineConfig } from 'vite';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,7 @@ const CSP = [
   "worker-src 'self'",           // worker di pdf.js: solo dal nostro sito
   "style-src 'self'",            // CSS solo dai nostri file (niente style="…" nei tag)
   "img-src 'self' blob: data:",  // anteprime create nel browser (miniature, firma)
+  "manifest-src 'self'",         // la carta d'identità dell'app installabile
   "font-src 'self'",             // font ospitati da noi (passo 5d-1 e font standard di pdf.js)
   "connect-src 'self'",          // il sito non parla con nessun altro server
   "base-uri 'none'",             // nessuno può cambiare l'indirizzo base della pagina
@@ -60,6 +62,33 @@ function pdfjsFiles() {
   return files;
 }
 
+/* -------------------------------------------------------------
+   APP SENZA INTERNET: src/sw.js riceve l'elenco dei file da tenere sul
+   dispositivo e una "versione" calcolata dal loro contenuto: se cambia
+   anche una sola parola del sito, chi ha l'app riceve l'aggiornamento.
+   Restano fuori i file extra di pdf.js (3 MB: si tengono solo se servono)
+   e i font .woff (i browser che usano il service worker leggono i .woff2).
+   ------------------------------------------------------------- */
+function serviceWorker(bundle) {
+  const root = (file) => fileURLToPath(new URL(file, import.meta.url));
+  const hash = crypto.createHash('sha256');
+  const publicFiles = fs.readdirSync(root('./public'), { recursive: true }).map((f) => String(f).replaceAll('\\', '/'))
+    .filter((f) => fs.statSync(root(`./public/${f}`)).isFile()).sort();
+  const built = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !/\.(woff|map)$/.test(f)).sort();
+  const page = String(bundle['index.html']?.source ?? '');
+  const main = page.match(/src="[^"]*\/(assets\/index-[^"]+\.js)"/)?.[1];
+  if (!main) throw new Error('App: non trovo il file principale in index.html');
+
+  hash.update(page).update(built.join()); // i nomi in assets/ hanno già l'impronta del contenuto
+  publicFiles.forEach((f) => hash.update(f).update(fs.readFileSync(root(`./public/${f}`))));
+  const code = fs.readFileSync(root('./src/sw.js'), 'utf8');
+  hash.update(code);
+  return code
+    .replace("'__VERSION__'", JSON.stringify(hash.digest('hex').slice(0, 10)))
+    .replace("['__FILES__']", JSON.stringify(['', ...built, ...publicFiles]))
+    .replace("'__MAIN__'", JSON.stringify(main));
+}
+
 export default defineConfig({
   base: BASE,
   plugins: [
@@ -91,6 +120,14 @@ export default defineConfig({
         for (const [fileName, file] of pdfjsFiles()) {
           this.emitFile({ type: 'asset', fileName, source: fs.readFileSync(file) });
         }
+      },
+    },
+    {
+      name: 'pixeltools-service-worker',
+      apply: 'build',
+      generateBundle: {
+        order: 'post', // per ultimo: servono i nomi finali di tutti i file
+        handler(_, bundle) { this.emitFile({ type: 'asset', fileName: 'sw.js', source: serviceWorker(bundle) }); },
       },
     },
   ],

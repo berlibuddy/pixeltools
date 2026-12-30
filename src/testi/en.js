@@ -20,6 +20,16 @@ export default {
   'ws.back': 'All tools',
   'ws.loadError': '⚠ This tool can’t be opened. Check your connection and reload the page.',
 
+  // App sul telefono (src/core/app.js)
+  'app.install': 'Install the app',
+  'app.close': 'Close',
+  'app.updateTitle': 'There’s a new version',
+  'app.updateText': 'Finish what you’re doing, then tap Update.',
+  'app.update': 'Update',
+  'app.appleTitle': 'Put it on your Home Screen',
+  'app.appleSteps': 'Tap Share in your browser, then “Add to Home Screen”.',
+  'app.appleData': 'The app starts empty: if you already have data in Pallini here, save a backup first, then load it in the app.',
+
   // Categorie delle card
   'section.pdf': 'PDF',
   'section.images': 'Images',

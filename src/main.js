@@ -27,6 +27,7 @@
 
    import { $, $$, h } from './core/dom.js';
    import { t, translate, lang, LANGUAGES, setLang } from './core/lingua.js';
+   import { setupApp } from './core/app.js';
    import { TOOLS, SECTIONS } from './tools/registry.js';
 
    /* =============================================================
@@ -260,3 +261,4 @@
    setupFilters();
    window.addEventListener('hashchange', route);
    route();
+   setupApp(); // installazione, uso senza internet, aggiornamenti
