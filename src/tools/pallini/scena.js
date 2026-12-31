@@ -4,7 +4,9 @@
    da sola. Ogni pallino è un frutto del colore della sua abitudine, e nasce
    dove la pianta è cresciuta quel giorno: in basso l'inizio del mese, in alto
    la fine. La pianta non muore e non perde niente da sola.
-   Quando arriva un pallino nuovo lui annaffia, e il frutto spunta.
+   Lui sta sul puff e beve il caffè. Quando arriva un pallino nuovo si cambia
+   inquadratura: entra con l'annaffiatoio, annaffia, il frutto spunta, esce.
+   Con i tagli non si vede mai che si alza o che prende e posa le cose.
    La stanza attorno, con la finestra e la luce del giorno, è in stanza.js.
 
    Disegni (di Dexter) in scena.webp, coordinate in scena.json. Frutti e
@@ -13,14 +15,22 @@
    ============================================================= */
 import atlasUrl from './scena.webp';
 import PARTS from './scena.json';
-import { ROOM, createRoom, loadRoom, shadow } from './stanza.js';
+import { PUFF, ROOM, STOOL, createRoom, loadRoom, shadow } from './stanza.js';
 
 const H = ROOM.h;       // altezza della scena
-// Dove stanno, nella stanza. Lui ha i piedi alla riga 273, il vaso è appena più avanti
+// Dove stanno, nella stanza. Lui cammina con i piedi alla riga 273, il vaso è appena più avanti
 const POT = { x: 440, y: 236 }; // centro della terra nel vaso
-const CAPY = { x: 263, y: 75 };
-const FEET = [[23, 58, 273], [74, 106, 269]]; // da dove a dove toccano le zampe, e a che riga
+const CAPY = { x: 263, y: 75 }; // quando è fermo ad annaffiare
+const FLOOR = 273;
+const FEET = [[23, 58, 0], [74, 106, 4]]; // da fermo: da dove a dove toccano le zampe, e quanto sono più su
 const SPOUT = [147, 149]; // da dove esce l'acqua, nel disegno del capibara
+const SEAT = { x: 52, y: 57 };
+// Il passo: 9 disegni per 74 pixel. Avanza proprio di quanto si muove il piede, così a terra non scivola
+const STRIDE = 74 / 9;
+const STEPS_IN = 18;    // passi per arrivare al vaso
+const STEPS_OUT = 14;
+const COFFEE_BACK = 10 * 60 * 1000; // dopo aver annaffiato la tazza resta sullo sgabello, poi la riprende
+const seconds = (from, to = from) => Math.round((from + Math.random() * (to - from)) * 12.5); // in fotogrammi
 const TICK = 80;        // millisecondi per fotogramma: 12 al secondo, da videogioco
 const GROWN = 99;       // età di un frutto già cresciuto
 
@@ -109,15 +119,16 @@ function tint(img, name, color) {
 
 /**
  * Una scena dentro un <canvas>.
- * @param {number} scale  pixel CSS per ogni pixel del disegno (1 = grande, 0.5 = striscia)
+ * @param {boolean} strip  true = la striscia nel Mese: sempre la stanza intera, si avvicina solo quando annaffia.
+ *                         false = quella grande nel Riepilogo: le inquadrature cambiano da sole
  * @returns {{ el: HTMLCanvasElement, set: (key: string, dots: { color: string, day: number }[], day: number, days: number) => void }}
  *   set: key = mese mostrato · dots = un colore (#rrggbb) e il giorno per ogni pallino, dal primo segnato
  *        day = a che giorno del mese siamo (l'ultimo, se il mese è finito) · days = quanti giorni ha
  */
-export function createScene(scale) {
+export function createScene(strip) {
+  const scale = strip ? 0.5 : 1; // pixel CSS per ogni pixel della stanza
   const el = document.createElement('canvas');
   el.className = 'pl-scene';
-  el.height = H;
   el.setAttribute('role', 'img');
   const ctx = el.getContext('2d');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -126,12 +137,19 @@ export function createScene(scale) {
   let room = null;
   let key = null;
   let fruits = [];   // { color, slot, lap, ahead, born } born = fotogramma in cui spunta (-GROWN = c'era già)
+  let plantTop = 0;  // quanto è alta la pianta: serve per avvicinarsi senza tagliarla
   let open = 3;      // posti aperti dai giorni passati; la parte dopo la virgola è un rametto a metà
   let frame = 0;
   let pour = null;   // { from, to } fotogrammi in cui l'acqua esce
   let drops = [];
   let seen = false;  // si vede sullo schermo?
   let timer = 0;
+  let across = 0;    // larghezza sullo schermo, in pixel CSS
+  let walk = null;   // { k, back } k = passi che mancano al vaso (0 = ci è arrivato) · back = sta andando via
+  let shot = 'wide'; // relax · plant · wide
+  let cutAt = 0;     // fotogramma del prossimo cambio, quando non succede niente
+  let sipAt = 0;     // fotogramma del prossimo sorso
+  let cupBack = 0;   // ora in cui riprende la tazza (0 = ce l'ha in mano)
 
   /* ---------- Pezzi ---------- */
   function part(ctx, name, x, y, anchor = 'center') {
@@ -181,6 +199,7 @@ export function createScene(scale) {
     const under = topK ? BRANCHES[topK - 1].y + 9 : 12;
     const height = under + (BRANCHES[topK].y + 9 - under) * Math.max(...branches.get(topK).map((x) => x.size));
 
+    plantTop = height;
     const stem = [];
     for (let y = -2; y < height; y += 3) stem.push(at([stemX(y), y]));
     stem.push(at([stemX(height), height]));
@@ -222,18 +241,64 @@ export function createScene(scale) {
     });
   }
 
-  /** Il fotogramma del capibara: 0 fermo · 1 annaffia · 3 si rialza */
+  /** Il capibara in piedi: 0 fermo · 1 annaffia · 3 si rialza */
   function pose(f) {
     if (!pour || f < pour.from - 2 || f >= pour.to + 3) return 0;
     return f < pour.to ? 1 : 3;
   }
+  /** Seduto: 0 senza tazza · 1 tazza sulla pancia · 2 la alza · 3 beve */
+  function sitting() {
+    if (cupBack) return 0;
+    const t = frame - sipAt;
+    if (t < 0 || t >= 22) return 1;
+    return t < 3 || t >= 19 ? 2 : 3;
+  }
+  const whole = (c, name, x, y) => { const [sx, sy, w, h] = PARTS[name]; c.drawImage(img, sx, sy, w, h, Math.round(x), Math.round(y), w, h); };
 
-  function drawCapy(c) {
-    const [sx, sy, w, h] = PARTS[`capy${pose(frame)}`];
-    const breath = !calm.matches && frame % 30 >= 15 ? 1 : 0; // la parte sopra scende di un pixel, i piedi restano fermi
-    const waist = 155;
-    c.drawImage(img, sx, sy, w, waist - breath, CAPY.x, CAPY.y + breath, w, waist - breath);
-    c.drawImage(img, sx, sy + waist, w, h - waist, CAPY.x, CAPY.y + waist, w, h - waist);
+  function drawSteam(x, y) {
+    ctx.globalAlpha = 0.62 - 0.2 * room.night;
+    whole(ctx, `steam${Math.floor(frame / 4) % 4}`, x - 12, y - 43);
+    ctx.globalAlpha = 1;
+  }
+  function drawRelax() {
+    const sit = walk ? null : sitting();
+    room.lit(ctx, SEAT.x, SEAT.y, 210, 206, (c) => {
+      if (walk) whole(c, 'puff', PUFF.x, PUFF.y + 1 - PARTS.puff[3]);
+      else whole(c, `seat${sit}`, SEAT.x, SEAT.y);
+    });
+    if (walk || sit === 0) { // la tazza aspetta sullo sgabello
+      const y = STOOL.y - STOOL.h - PARTS.mug[3];
+      room.lit(ctx, STOOL.x, y, 42, 30, (c) => whole(c, 'mug', STOOL.x + 8, y));
+      drawSteam(STOOL.x + 22, y + 3);
+    } else if (sit === 1) drawSteam(188, 159);
+  }
+  function drawWalker() {
+    const { k, back } = walk;
+    const x = Math.round(CAPY.x - k * STRIDE);
+    const still = !k && !back;
+    const legs = ((back ? k - 2 : -k) % 9 + 9) % 9;
+    const step = PARTS.steps[legs];
+    // Ombre: una larga sotto il corpo e una scura sotto ogni zampa, più leggera se è alzata
+    const feet = (still ? FEET : step.feet).map(([from, to, up]) => (back ? [154 - to, 154 - from, up] : [from, to, up]));
+    const mid = x + (Math.min(...feet.map((f) => f[0])) + Math.max(...feet.map((f) => f[1]))) / 2;
+    shadow(ctx, mid - 62, mid + 62, FLOOR, 9, 8, 0.2);
+    feet.forEach(([from, to, up]) => shadow(ctx, x + from - 3, x + to + 3, FLOOR - Math.min(up, 4) + (up > 4 ? 1 : 0), 4, 3, up > 4 ? 0.28 : 0.49));
+    room.lit(ctx, x - 20, 70, 195, 206, (c) => {
+      c.save();
+      if (back) { c.translate(2 * x + 155, 0); c.scale(-1, 1); } // va via: lo stesso disegno allo specchio
+      if (still) {
+        const [sx, sy, w, h] = PARTS[`capy${pose(frame)}`];
+        const breath = !calm.matches && frame % 30 >= 15 ? 1 : 0; // la parte sopra scende di un pixel, i piedi restano fermi
+        const waist = 155;
+        c.drawImage(img, sx, sy, w, waist - breath, x, CAPY.y + breath, w, waist - breath);
+        c.drawImage(img, sx, sy + waist, w, h - waist, x, CAPY.y + waist, w, h - waist);
+      } else {
+        const top = FLOOR - step.low;
+        whole(c, `legs${legs}`, x - 20, top);
+        whole(c, `walk${step.body}`, x, top - PARTS[`walk${step.body}`][3]);
+      }
+      c.restore();
+    });
   }
   function drawWater(c) {
     drops.forEach((d) => { const t = frame - d.f; part(c, `drop${d.size}`, d.x + d.vx * t, d.y + 0.35 * t * t); });
@@ -242,27 +307,35 @@ export function createScene(scale) {
       c.drawImage(img, ax, ay, aw, ah, Math.round(POT.x - 13 - aw / 2), POT.y + 1 - ah, aw, ah);
     }
   }
-  /** Le ombre stanno ferme: si disegnano una volta sola, insieme ai mobili */
   function floorShadows(c) {
-    shadow(c, CAPY.x + 3, CAPY.x + 127, 273, 9, 8, 0.2);
-    FEET.forEach(([from, to, y]) => shadow(c, CAPY.x + from - 3, CAPY.x + to + 3, y, 4, 3, 0.49));
     shadow(c, POT.x - 32, POT.x + 36, 282, 8, 9, 0.24);
     shadow(c, POT.x - 24, POT.x + 25, 283, 5, 4, 0.51);
   }
 
-  /** Da che punto della stanza si guarda: sul telefono lui e la pianta, nella striscia larga tutta la stanza */
-  function viewFrom(w) {
-    if (w >= ROOM.w) return Math.round((ROOM.w - w) / 2);
-    const x = w < 480 ? 402 - w / 2 : 275 - w / 2;
-    return Math.round(Math.min(Math.max(x, 0), ROOM.w - w));
+  /** Il pezzo di stanza da inquadrare, con le stesse proporzioni dello spazio sullo schermo */
+  function frameOf() {
+    const ratio = across / (H * scale);
+    const box = (h, center) => {
+      const w = Math.round(h * ratio);
+      const x = Math.round(center - w / 2);
+      return { x: w < ROOM.w ? Math.min(Math.max(x, 0), ROOM.w - w) : Math.round((ROOM.w - w) / 2), y: H - h, w, h };
+    };
+    if (shot === 'plant') return strip ? box(H - Math.max(0, Math.min(64, POT.y - plantTop - 24)), 395) : box(H, 402);
+    if (strip) return box(H, 275);
+    if (shot === 'relax') return box(H, 187);
+    return { ...box(ROOM.full, 290), y: ROOM.top };
   }
 
   function draw() {
-    if (!img || !el.width) return;
-    room.prepare(el.width, viewFrom(el.width), new Date());
-    ctx.setTransform(1, 0, 0, 1, -room.left, 0);
+    if (!img || !across) return;
+    const view = frameOf();
+    if (el.width !== view.w) el.width = view.w;
+    if (el.height !== view.h) el.height = view.h;
+    room.prepare(view, new Date());
+    ctx.setTransform(1, 0, 0, 1, -view.x, -view.y);
     room.drawBack(ctx, frame);
-    room.lit(ctx, CAPY.x, CAPY.y, 160, 202, drawCapy);
+    drawRelax();
+    if (walk) drawWalker();
     room.lit(ctx, 320, 0, 240, H, (c) => { // la pianta e l'acqua restano ben visibili anche di sera
       const [px, py, pw, ph] = PARTS.pot;
       c.drawImage(img, px, py, pw, ph, POT.x - pw / 2, POT.y - 9, pw, ph);
@@ -272,9 +345,34 @@ export function createScene(scale) {
     room.drawGlow(ctx);
   }
 
+  /* ---------- La regia ---------- */
+  function cut(next) {
+    // Nel taglio nessuno guarda: è il momento di riprendere la tazza
+    if (cupBack && !walk && Date.now() >= cupBack) cupBack = 0;
+    shot = next;
+    if (next === 'plant') cutAt = frame + seconds(7);
+    else if (next === 'relax') { cutAt = frame + seconds(24, 36); sipAt = frame + seconds(3); }
+    else { cutAt = frame + seconds(7); sipAt = frame + seconds(strip ? 5 : 2); }
+  }
+  const home = () => cut(strip ? 'wide' : 'relax');
+  function direct() {
+    if (frame > sipAt + 22) sipAt = frame + seconds(8, 15);
+    if (walk) {
+      if (walk.back) {
+        walk.k += 1;
+        if (walk.k > STEPS_OUT) { walk = null; cupBack = Date.now() + COFFEE_BACK; home(); }
+      } else if (walk.k) walk.k -= 1;
+      else if (!pour || frame >= pour.to + 6) walk = { k: 1, back: true };
+    } else if (strip) {
+      // La striscia resta ferma: si stacca un momento solo se c'è da riprendere la tazza
+      if (shot === 'plant' ? frame >= cutAt : cupBack && Date.now() >= cupBack) (shot === 'plant' ? home() : cut('plant'));
+    } else if (frame >= cutAt) cut(shot !== 'relax' ? 'relax' : Math.random() < 0.6 ? 'plant' : 'wide');
+  }
+
   /* ---------- Il tempo ---------- */
   function step() {
     frame += 1;
+    direct();
     if (pour && frame >= pour.from && frame < pour.to) {
       for (let n = 0; n < 2; n++) drops.push({ f: frame, x: CAPY.x + SPOUT[0] + Math.random() * 6 - 3, y: CAPY.y + SPOUT[1] + Math.random() * 5 - 3, vx: 1 + Math.random() * 1.6, size: [0, 0, 1, 2][Math.floor(Math.random() * 4)] });
     }
@@ -288,19 +386,22 @@ export function createScene(scale) {
     if (seen && img && !document.hidden && !calm.matches) timer = setInterval(step, TICK); // ferma quando non si vede: non consuma batteria
     else draw();
   }
-  /** Tutto già cresciuto, niente acqua */
+  /** Tutto già cresciuto, niente acqua, lui di nuovo sul puff */
   function settle() {
     fruits.forEach((x) => { x.born = Math.min(x.born, frame - GROWN); });
     pour = null;
     drops = [];
+    if (walk) cupBack = Date.now() + COFFEE_BACK;
+    walk = null;
+    cut('wide'); // si ricomincia sempre dalla stanza intera
   }
 
   new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (!seen) settle(); run(); }).observe(el);
   document.addEventListener('visibilitychange', () => { if (document.hidden) settle(); run(); });
   calm.addEventListener('change', () => { settle(); run(); });
   new ResizeObserver(([entry]) => {
-    const w = Math.round(entry.contentRect.width / scale);
-    if (w && w !== el.width) { el.width = w; draw(); }
+    const w = Math.round(entry.contentRect.width);
+    if (w && w !== across) { across = w; draw(); }
   }).observe(el);
   Promise.all([loadAtlas(), loadRoom()]).then(([loaded, winter]) => { room = createRoom(winter, floorShadows); img = loaded; run(); }).catch((err) => { console.error(err); el.hidden = true; }); // senza disegni la pagina funziona lo stesso
 
@@ -311,7 +412,11 @@ export function createScene(scale) {
       const added = dots.length - fruits.length;
       const live = same && timer && added > 0 && added <= 6; // tanti insieme = un backup: ci sono già tutti
       // I frutti di prima tengono la loro età; quelli nuovi spuntano mentre lui annaffia
-      const from = !live ? 0 : pour && frame < pour.to ? pour.from : frame + 7;
+      if (live) {
+        if (!walk) { cut('plant'); walk = { k: STEPS_IN, back: false }; }
+        else if (walk.back) walk = { k: walk.k, back: false }; // stava andando via: torna indietro
+      }
+      const from = !live ? 0 : pour && frame < pour.to ? pour.from : frame + walk.k + 4;
       const start = live ? Math.max(from + 9, ...fruits.map((x) => x.born + 4)) : 0;
       const places = assign(dots.map((x) => x.day), days);
       open = opened(day, days);

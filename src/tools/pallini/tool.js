@@ -93,8 +93,8 @@ export async function init(ws, toolHooks) {
   const els = { month: $('#pl-month', ws), total: $('#pl-total', ws), habits: $('#pl-habits', ws), tasksTitle: $('#pl-tasks-title', ws), tasks: $('#pl-tasks', ws), todayBox: $('#pl-today-box', ws), todayTitle: $('#pl-today-title', ws), today: $('#pl-today', ws), week: $('#pl-view-week', ws), report: $('#pl-view-report', ws), prep: $('#pl-prep', ws) };
 
   // Il capibara e la sua pianta: una striscia nel Mese, grande nel Riepilogo
-  const strip = createScene(0.5);
-  const stage = createScene(1);
+  const strip = createScene(true);
+  const stage = createScene(false);
   $('#pl-scene', ws).append(strip.el);
 
   let items = [];

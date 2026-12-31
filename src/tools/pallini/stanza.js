@@ -5,17 +5,18 @@
    notte seguono l'orologio del telefono; di sera si accende la lampada.
 
    Disegni (di Dexter) in inverno.webp, coordinate in inverno.json.
-   Qui dentro si ragiona nei pixel della stanza: 640 × 292.
+   Qui dentro si ragiona nei pixel della stanza: 640 × 292. Per vederla intera
+   ci sono anche il soffitto (righe sotto zero) e un po' di pavimento in più.
    ============================================================= */
 import atlasUrl from './inverno.webp';
 import PARTS from './inverno.json';
 
-export const ROOM = { w: 640, h: 292 };
+export const ROOM = { w: 640, h: 292, top: -108, full: 430 };
 const GLASS = 157;               // sotto questa riga non c'è più vetro
 const ROOFS_TOP = 24;
 const BALL = { x: 226, y: 85 };  // la palla della lampada
-const PUFF = { x: 54, y: 260 };  // y = dove tocca terra
-const STOOL = { x: 264, y: 264 };
+export const PUFF = { x: 54, y: 260 };  // y = dove tocca terra
+export const STOOL = { x: 264, y: 264, h: 22 }; // h = altezza del piano, dove si posa la tazza
 const SHADE = [50, 32, 30];
 
 /** A che ora sorge e tramonta il sole, mese per mese (in ore, più o meno come a Berlino) */
@@ -64,10 +65,11 @@ const SNOW = Array.from({ length: 230 }, (_, i) => {
  * @param {(ctx: CanvasRenderingContext2D) => void} furnish  altre cose ferme per terra (ombre, vaso)
  */
 export function createRoom(img, furnish) {
-  let width = 0;     // larghezza che si vede
-  let left = 0;      // da che punto della stanza si comincia; sotto zero = muro in più ai lati
+  let view = {};     // il pezzo di stanza che si vede: { x, y, w, h }. x sotto zero = muro in più ai lati
   let night = -1;
-  let sky, roofs, clouds, room, light, glow; // tutto già colorato per quest'ora
+  let sky, roofs, clouds, glow; // tutto già colorato per quest'ora
+  let ready = new Map(); // per ogni inquadratura già vista quest'ora: { room, light }
+  let room, light;
   const spare = canvasOf(1, 1);  // due fogli di brutta, per mettere le cose in luce
   const mask = canvasOf(1, 1);
 
@@ -87,15 +89,14 @@ export function createRoom(img, furnish) {
 
   /** Mura e mobili, larghi quanto serve: ai lati il muro e le assi continuano */
   function buildRoom() {
-    const ctx = canvasOf(width, ROOM.h);
+    const ctx = canvasOf(view.w, view.h);
     const [sx, sy, w, h] = PARTS.room;
-    if (left < 0) ctx.drawImage(img, sx, sy, 1, h, 0, 0, -left, h);
-    if (left + width > w) ctx.drawImage(img, sx + w - 1, sy, 1, h, w - left, 0, left + width - w, h);
-    ctx.translate(-left, 0);
-    put(ctx, 'room', 0, 0);
+    ctx.translate(-view.x, -view.y);
+    if (view.x < 0) ctx.drawImage(img, sx, sy, 1, h, view.x, ROOM.top, -view.x, h);
+    if (view.x + view.w > w) ctx.drawImage(img, sx + w - 1, sy, 1, h, w, ROOM.top, view.x + view.w - w, h);
+    put(ctx, 'room', 0, ROOM.top);
     shadow(ctx, PUFF.x + 6, PUFF.x + 206, PUFF.y, 12, 11, 0.22);
     shadow(ctx, PUFF.x + 20, PUFF.x + 186, PUFF.y, 8, 5, 0.47);
-    put(ctx, 'puff', PUFF.x, PUFF.y + 1 - PARTS.puff[3]);
     shadow(ctx, STOOL.x - 1, STOOL.x + 45, STOOL.y - 2, 6, 6, 0.24);
     [3, 33].forEach((x) => shadow(ctx, STOOL.x + x - 2, STOOL.x + x + 8, STOOL.y - 1, 2, 2, 0.47));
     put(ctx, 'stool', STOOL.x, STOOL.y - PARTS.stool[3]);
@@ -105,14 +106,15 @@ export function createRoom(img, furnish) {
 
   /** La luce: di giorno piena, di sera bluastra con il giallo attorno alla lampada */
   function buildLight() {
-    const ctx = canvasOf(width, ROOM.h);
-    const data = ctx.createImageData(width, ROOM.h);
+    const { x: left, y: top, w: width, h: height } = view;
+    const ctx = canvasOf(width, height);
+    const data = ctx.createImageData(width, height);
     const around = mix([1, 1, 1], [0.46, 0.47, 0.67], night);
     const warm = [0.62, 0.5, 0.2].map((x) => x * night);
-    for (let y = 0, i = 0; y < ROOM.h; y++) {
+    for (let y = 0, i = 0; y < height; y++) {
       for (let x = 0; x < width; x++, i += 4) {
         const dx = x + left - BALL.x;
-        const dy = y - BALL.y;
+        const dy = y + top - BALL.y;
         const near = Math.exp(-(dx * dx + dy * dy * 0.81) / 24025);
         const ball = dx * dx + dy * dy < 324;
         for (let c = 0; c < 3; c++) data.data[i + c] = ball ? 255 : (around[c] + warm[c] * near) * 255;
@@ -181,7 +183,7 @@ export function createRoom(img, furnish) {
     paint(spare);
     spare.setTransform(1, 0, 0, 1, 0, 0);
     // La luce, tagliata sulla sagoma del disegno, e poi moltiplicata
-    mask.drawImage(light, x - left, y, w, h, 0, 0, w, h);
+    mask.drawImage(light, view.x - x, view.y - y);
     if (least) { mask.globalCompositeOperation = 'lighten'; mask.fillStyle = rgb(mix([1, 1, 1], least, night)); mask.fillRect(0, 0, w, h); }
     mask.globalCompositeOperation = 'destination-in';
     mask.drawImage(c, 0, 0);
@@ -191,22 +193,24 @@ export function createRoom(img, furnish) {
   }
 
   return {
-    get left() { return left; },
+    get night() { return night; },
     lit,
-    /** Prepara tutto per questa larghezza e quest'ora. Se non è cambiato niente non fa niente */
-    prepare(w, from, now) {
+    /** Prepara tutto per questa inquadratura e quest'ora. Se non è cambiato niente non fa niente */
+    prepare(next, now) {
       const n = nightAt(now);
-      const moved = w !== width || from !== left;
-      const later = n !== night;
-      if (!moved && !later) return;
-      [width, left, night] = [w, from, n];
-      if (later) { buildOutside(); glow = buildGlow(); }
-      light = buildLight();
-      const plain = buildRoom();
-      const ctx = canvasOf(width, ROOM.h);
-      ctx.translate(-left, 0);
-      lit(ctx, left, 0, width, ROOM.h, (c) => c.drawImage(plain, left, 0));
-      room = ctx.canvas;
+      if (n !== night) { night = n; ready = new Map(); buildOutside(); glow = buildGlow(); }
+      view = next;
+      const key = [view.x, view.y, view.w, view.h].join();
+      if (!ready.has(key)) {
+        if (ready.size > 3) ready.clear(); // girando il telefono le misure cambiano: non si tengono tutte
+        light = buildLight();
+        const plain = buildRoom();
+        const ctx = canvasOf(view.w, view.h);
+        ctx.translate(-view.x, -view.y);
+        lit(ctx, view.x, view.y, view.w, view.h, (c) => c.drawImage(plain, view.x, view.y));
+        ready.set(key, { room: ctx.canvas, light });
+      }
+      ({ room, light } = ready.get(key));
     },
     /** Il cielo, le nuvole, i tetti e la neve; poi la stanza davanti */
     drawBack(ctx, frame) {
@@ -220,7 +224,7 @@ export function createRoom(img, furnish) {
         const x = Math.floor((s.x + Math.sin(frame * 0.05 + s.y) * 5 + ROOM.w) % ROOM.w);
         if (y < GLASS) ctx.fillRect(x, y, s.size, s.size);
       });
-      ctx.drawImage(room, left, 0);
+      ctx.drawImage(room, view.x, view.y);
     },
     /** L'ultima cosa: il chiarore della lampada */
     drawGlow(ctx) {
