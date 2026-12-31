@@ -710,7 +710,11 @@ export async function init(ws, toolHooks) {
     const css = getComputedStyle(ws);
     const colors = Object.fromEntries(alive('habit').map((x) => [x.id, css.getPropertyValue(COLORS[x.color] ?? COLORS.coral).trim()]));
     const dots = dotsIn(month).filter((x) => colors[x.habit]).sort((a, b) => a.created - b.created);
-    scene.set(month, dots.map((x) => colors[x.habit]));
+    // Il mese in corso cresce fino a oggi; quelli finiti sono già grandi
+    const now = clock();
+    const [year, number] = month.split('-').map(Number);
+    const days = new Date(year, number, 0).getDate();
+    scene.set(month, dots.map((x) => ({ color: colors[x.habit], day: Number(x.day.slice(8)) })), month === now.month ? Number(now.today.slice(8)) : days, days);
     scene.el.setAttribute('aria-label', t('pallini.plant', { dots: t('pallini.total', { n: dots.length }) }));
   }
 

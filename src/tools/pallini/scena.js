@@ -1,7 +1,9 @@
 /* =============================================================
    PixelTools — src/tools/pallini/scena.js
-   IL CAPIBARA E LA PIANTA: ogni pallino è un frutto del colore della sua
-   abitudine. La pianta non muore e non perde niente da sola.
+   IL CAPIBARA E LA PIANTA: la pianta cresce un po' ogni giorno del mese,
+   da sola. Ogni pallino è un frutto del colore della sua abitudine, e nasce
+   dove la pianta è cresciuta quel giorno: in basso l'inizio del mese, in alto
+   la fine. La pianta non muore e non perde niente da sola.
    Quando arriva un pallino nuovo lui annaffia, e il frutto spunta.
 
    Disegni (di Dexter) in scena.webp, coordinate in scena.json. Frutti e
@@ -25,15 +27,38 @@ const GROWN = 99;       // età di un frutto già cresciuto
    12 rami, uno a destra e uno a sinistra (più corti: lì c'è lui). */
 const BRANCHES = Array.from({ length: 12 }, (_, k) => {
   const side = k % 2 ? -1 : 1;
-  return { y: 22 + k * 11.5, side, room: Math.min((side > 0 ? 8 : 5) - (k > 8 ? 2 : 0), side > 0 ? 8 : 4), tilt: [-12, 0, 12][(k * 5 + 1) % 3] };
+  return { y: 22 + k * 11.5, side, room: Math.min((side > 0 ? 8 : 5) - (k > 8 ? 2 : 0), side > 0 ? 8 : 4) };
 });
-/** Posto del frutto numero i: prima i rami in basso, poi si sale */
+/** I posti sui rami, nell'ordine in cui crescono: prima in basso, poi si sale */
 const SLOTS = BRANCHES.flatMap(({ room }, k) => Array.from({ length: room }, (_, j) => ({ k, j, turn: k * 3.6 + j * 5.5 })))
   .sort((a, b) => a.turn - b.turn);
 const stemX = (y) => Math.sin(y * 0.028) * 7;
 function onBranch(b, t) {
   const len = 13 + t;
   return [stemX(b.y) + b.side * len * 0.93, b.y + len * 0.42 + len * len * 0.0016];
+}
+/** Quanti posti ha aperto il tempo: 3 il primo del mese, tutti l'ultimo */
+const opened = (day, days) => 3 + ((day - 1) * (SLOTS.length - 3)) / (days - 1);
+/**
+ * Dove sta ogni frutto. Il mese apre i posti un po' al giorno: 3 il primo, tutti l'ultimo.
+ * Un frutto prende il posto libero più nuovo del suo giorno; se quel giorno non ce n'è più,
+ * la pianta corre avanti. Chi arriva dopo non sposta chi c'era già.
+ * @param {number[]} born  il giorno (1–31) di ogni pallino, dal primo segnato
+ * @returns {{ slot: number, lap: number, ahead: number }[]} ahead = posti che servono fin qui
+ */
+function assign(born, days) {
+  let used = new Set();
+  let lap = 0;      // finiti tutti i posti si ricomincia, un po' spostati
+  let ahead = 0;
+  return born.map((day) => {
+    if (used.size === SLOTS.length) { used = new Set(); lap += 1; }
+    let slot = Math.min(Math.max(Math.floor(opened(day, days)), ahead), SLOTS.length) - 1;
+    while (slot >= 0 && used.has(slot)) slot -= 1;
+    if (slot < 0) { slot = 0; while (used.has(slot)) slot += 1; }
+    used.add(slot);
+    ahead = Math.max(ahead, slot + 1);
+    return { slot, lap, ahead };
+  });
 }
 /** Quanto è cresciuto: 0 appena nato, 1 a metà, 2 grande */
 const stage = (age, mid, full) => (age < mid ? 0 : age < full ? 1 : 2);
@@ -83,8 +108,9 @@ function tint(img, name, color) {
 /**
  * Una scena dentro un <canvas>.
  * @param {number} scale  pixel CSS per ogni pixel del disegno (1 = grande, 0.5 = striscia)
- * @returns {{ el: HTMLCanvasElement, set: (key: string, colors: string[]) => void }}
- *   set: key = mese mostrato · colors = un colore (#rrggbb) per pallino, dal primo segnato
+ * @returns {{ el: HTMLCanvasElement, set: (key: string, dots: { color: string, day: number }[], day: number, days: number) => void }}
+ *   set: key = mese mostrato · dots = un colore (#rrggbb) e il giorno per ogni pallino, dal primo segnato
+ *        day = a che giorno del mese siamo (l'ultimo, se il mese è finito) · days = quanti giorni ha
  */
 export function createScene(scale) {
   const el = document.createElement('canvas');
@@ -96,7 +122,8 @@ export function createScene(scale) {
 
   let img = null;
   let key = null;
-  let fruits = [];   // { color, born } born = fotogramma in cui spunta (-GROWN = c'era già)
+  let fruits = [];   // { color, slot, lap, ahead, born } born = fotogramma in cui spunta (-GROWN = c'era già)
+  let open = 3;      // posti aperti dai giorni passati; la parte dopo la virgola è un rametto a metà
   let frame = 0;
   let pour = null;   // { from, to } fotogrammi in cui l'acqua esce
   let drops = [];
@@ -108,6 +135,11 @@ export function createScene(scale) {
     const [sx, sy, w, h] = PARTS[name];
     const left = { center: x - w / 2, left: x, right: x - w }[anchor];
     ctx.drawImage(img, sx, sy, w, h, Math.round(left), Math.round(y - h / 2), w, h);
+  }
+  /** Una foglia si attacca dal picciolo: è nell'angolo in basso, verso il ramo */
+  function leaf(name, x, y, side) {
+    const [sx, sy, w, h] = PARTS[name];
+    ctx.drawImage(img, sx, sy, w, h, Math.round(side > 0 ? x - 2 : x - w + 2), Math.round(y) - h + 1, w, h);
   }
   function fruit(name, color, x, y) {
     const c = tint(img, name, color);
@@ -126,37 +158,36 @@ export function createScene(scale) {
 
   function drawPlant() {
     const list = fruits.map((x, i) => ({ ...x, i, age: frame - x.born })).filter((x) => x.age >= 0);
-    if (!list.length) {
-      const [sx, sy, w, h] = PARTS.sprout;
-      ctx.drawImage(img, sx, sy, w, h, Math.round(POT.x - w / 2), POT.y - h + 3, w, h);
-      return;
-    }
     const wind = calm.matches ? 0 : Math.sin((frame * Math.PI) / 22);
     const at = ([x, y]) => [POT.x + x + wind * (Math.max(y, 0) / 150) ** 1.5 * 3, POT.y - y];
     const grow = (age) => Math.min(1, age / 7);
 
-    // Ogni ramo: i frutti che ci stanno. Finiti i posti si ricomincia, un po' spostati
+    // I rami: posto per posto, quanto è cresciuto (da 0 a 1). Prima quello che ha fatto crescere
+    // il tempo, poi quello che la pianta ha corso avanti per far posto ai frutti
     const branches = new Map();
-    list.forEach((x) => {
-      const { k, j } = SLOTS[x.i % SLOTS.length];
-      const lap = Math.floor(x.i / SLOTS.length);
+    const whole = Math.floor(open);
+    const reach = Math.max(whole, ...list.map((x) => x.ahead));
+    for (let i = 0; i < Math.min(Math.max(reach, Math.ceil(open)), SLOTS.length); i++) {
+      const pushed = i < whole ? null : list.find((x) => x.ahead > i);
+      const size = i < whole ? 1 : Math.max(i === whole ? open - whole : 0, pushed ? grow(pushed.age) : 0);
+      const { k, j } = SLOTS[i];
       if (!branches.has(k)) branches.set(k, []);
-      branches.get(k).push({ ...x, j, lap });
-    });
+      branches.get(k).push({ j, size });
+    }
     const topK = Math.max(...branches.keys());
     const under = topK ? BRANCHES[topK - 1].y + 9 : 12;
-    const height = under + (BRANCHES[topK].y + 9 - under) * grow(Math.max(...branches.get(topK).map((x) => x.age)));
+    const height = under + (BRANCHES[topK].y + 9 - under) * Math.max(...branches.get(topK).map((x) => x.size));
 
     const stem = [];
     for (let y = -2; y < height; y += 3) stem.push(at([stemX(y), y]));
     stem.push(at([stemX(height), height]));
     const twigs = [...branches].map(([k, own]) => {
-      const reach = Math.max(...own.map((x) => x.j + grow(x.age))) * 8.2 - 6;
+      const end = Math.max(...own.map((x) => x.j + x.size)) * 8.2 - 6;
       const points = [at([stemX(BRANCHES[k].y), BRANCHES[k].y])];
-      for (let t = -9; t < reach; t += 3) points.push(at(onBranch(BRANCHES[k], t)));
+      for (let t = -9; t < end; t += 3) points.push(at(onBranch(BRANCHES[k], t)));
       return points;
     });
-    const thick = Math.max(4, Math.min(6, 3 + Math.floor(list.length / 9))); // il gambo si fa più robusto, la punta resta sottile
+    const thick = Math.max(4, Math.min(6, 3 + Math.floor(reach / 9))); // il gambo si fa più robusto, la punta resta sottile
     const low = stem.slice(0, Math.max(2, Math.floor((stem.length * 2) / 3)));
     twigs.forEach((points) => line(points, 4, '#4E604E'));
     line(stem, thick, '#4E604E');
@@ -166,26 +197,26 @@ export function createScene(scale) {
     line(stem.map(([x, y]) => [x + 1, y]), 1, '#96C470');
     twigs.forEach((points) => line(points, 2, '#7AAA5C'));
     const [tipX, tipY] = stem.at(-1);
-    part('crown', tipX, tipY - 5);
+    part('crown', tipX, tipY + 5 - PARTS.crown[3] / 2);
 
     for (const [k, own] of branches) {
       const b = BRANCHES[k];
       const hand = b.side > 0 ? 'left' : 'right';
       const letter = b.side > 0 ? 'r' : 'l';
       const [x, y] = at([stemX(b.y), b.y - 8]);
-      part(`low${letter}${stage(Math.max(...own.map((o) => o.age)), 3, 7)}`, x, y, hand);
-      own.filter((o) => !o.lap && (o.j === 1 || o.j === 4)).forEach((o) => {
-        const [lx, ly] = at(onBranch(b, o.j * 8.2 - 3));
-        part(`leaf${b.tilt}${letter}${stage(o.age, 3, 7)}`, lx, ly + 2, hand);
+      part(`low${letter}${stage(Math.max(...own.map((o) => o.size)), 0.35, 0.8)}`, x, y, hand);
+      own.filter((o) => o.j % 2 || !o.j).forEach((o) => {
+        const [lx, ly] = at(onBranch(b, o.j * 8.2 - 6)); // un po' prima della punta: lì il ramo c'è già
+        leaf(`leaf${[-12, 0, 12][(k + o.j) % 3]}${letter}${stage(o.size, 0.35, 0.8)}`, lx, ly, b.side);
       });
     }
-    for (const [k, own] of branches) {
-      own.forEach((o) => {
-        const [x, y] = at(onBranch(BRANCHES[k], o.j * 8.2 - 2 + (o.lap % 3) * 3));
-        const shift = (o.j + o.lap) % 2 ? -7 : 6;
-        fruit(`${o.i % 8 === 6 ? 'flower' : 'berry'}${stage(o.age, 2, 4)}`, o.color, x, y + shift); // ogni tanto un fiore
-      });
-    }
+    list.forEach((o) => {
+      const { k, j } = SLOTS[o.slot];
+      const [x, y] = at(onBranch(BRANCHES[k], j * 8.2 - 2 + (o.lap % 3) * 3));
+      const size = stage(o.age, 2, 4);
+      const shift = [3, 5, 7][size]; // da piccolo sta più vicino al ramo: non deve sembrare staccato
+      fruit(`${o.i % 8 === 6 ? 'flower' : 'berry'}${size}`, o.color, x, y + ((j + o.lap) % 2 ? -shift : shift - 1)); // ogni tanto un fiore
+    });
   }
 
   /** Il fotogramma del capibara: 0 fermo · 1 e 3 si piega · 2 annaffia */
@@ -265,14 +296,16 @@ export function createScene(scale) {
 
   return {
     el,
-    set(nextKey, colors) {
+    set(nextKey, dots, day, days) {
       const same = nextKey === key;
-      const added = colors.length - fruits.length;
+      const added = dots.length - fruits.length;
       const live = same && timer && added > 0 && added <= 6; // tanti insieme = un backup: ci sono già tutti
       // I frutti di prima tengono la loro età; quelli nuovi spuntano mentre lui annaffia
       const from = !live ? 0 : pour && frame < pour.to ? pour.from : frame + 7;
       const start = live ? Math.max(from + 9, ...fruits.map((x) => x.born + 4)) : 0;
-      fruits = colors.map((color, i) => ({ color, born: same && i < fruits.length ? fruits[i].born : live ? start + (i - fruits.length) * 4 : frame - GROWN }));
+      const places = assign(dots.map((x) => x.day), days);
+      open = opened(day, days);
+      fruits = dots.map(({ color }, i) => ({ color, ...places[i], born: same && i < fruits.length ? fruits[i].born : live ? start + (i - fruits.length) * 4 : frame - GROWN }));
       if (live) pour = { from, to: Math.max(from + 24, start + added * 4 + 6) };
       key = nextKey;
       if (!timer) draw();
