@@ -5,6 +5,7 @@
    dove la pianta è cresciuta quel giorno: in basso l'inizio del mese, in alto
    la fine. La pianta non muore e non perde niente da sola.
    Quando arriva un pallino nuovo lui annaffia, e il frutto spunta.
+   La stanza attorno, con la finestra e la luce del giorno, è in stanza.js.
 
    Disegni (di Dexter) in scena.webp, coordinate in scena.json. Frutti e
    fiori sono grigi: il colore si mette qui. Tutto è in "pixel del disegno";
@@ -12,13 +13,14 @@
    ============================================================= */
 import atlasUrl from './scena.webp';
 import PARTS from './scena.json';
+import { ROOM, createRoom, loadRoom, shadow } from './stanza.js';
 
-const H = 292;          // altezza della scena
-const CONTENT = 300;    // larghezza di capibara + pianta: il resto è prato
-const GROUND = 258;     // dove poggia i piedi
-const POT = { x: 196, y: 233 }; // centro della terra nel vaso
-const CAPY = { x: 7, y: 61 };
-const SPOUT = [[151, 133], [150, 147], [147, 155], [151, 141]]; // da dove esce l'acqua, per ogni fotogramma
+const H = ROOM.h;       // altezza della scena
+// Dove stanno, nella stanza. Lui ha i piedi alla riga 273, il vaso è appena più avanti
+const POT = { x: 440, y: 236 }; // centro della terra nel vaso
+const CAPY = { x: 263, y: 75 };
+const FEET = [[23, 58, 273], [74, 106, 269]]; // da dove a dove toccano le zampe, e a che riga
+const SPOUT = [147, 149]; // da dove esce l'acqua, nel disegno del capibara
 const TICK = 80;        // millisecondi per fotogramma: 12 al secondo, da videogioco
 const GROWN = 99;       // età di un frutto già cresciuto
 
@@ -121,6 +123,7 @@ export function createScene(scale) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   let img = null;
+  let room = null;
   let key = null;
   let fruits = [];   // { color, slot, lap, ahead, born } born = fotogramma in cui spunta (-GROWN = c'era già)
   let open = 3;      // posti aperti dai giorni passati; la parte dopo la virgola è un rametto a metà
@@ -131,22 +134,22 @@ export function createScene(scale) {
   let timer = 0;
 
   /* ---------- Pezzi ---------- */
-  function part(name, x, y, anchor = 'center') {
+  function part(ctx, name, x, y, anchor = 'center') {
     const [sx, sy, w, h] = PARTS[name];
     const left = { center: x - w / 2, left: x, right: x - w }[anchor];
     ctx.drawImage(img, sx, sy, w, h, Math.round(left), Math.round(y - h / 2), w, h);
   }
   /** Una foglia si attacca dal picciolo: è nell'angolo in basso, verso il ramo */
-  function leaf(name, x, y, side) {
+  function leaf(ctx, name, x, y, side) {
     const [sx, sy, w, h] = PARTS[name];
     ctx.drawImage(img, sx, sy, w, h, Math.round(side > 0 ? x - 2 : x - w + 2), Math.round(y) - h + 1, w, h);
   }
-  function fruit(name, color, x, y) {
+  function fruit(ctx, name, color, x, y) {
     const c = tint(img, name, color);
     ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
   }
   /** Linea a quadratini, senza sfumature (quelle del canvas non sono pixel art) */
-  function line(points, width, color) {
+  function line(ctx, points, width, color) {
     ctx.fillStyle = color;
     for (let i = 1; i < points.length; i++) {
       const [x0, y0] = points[i - 1];
@@ -156,7 +159,7 @@ export function createScene(scale) {
     }
   }
 
-  function drawPlant() {
+  function drawPlant(ctx) {
     const list = fruits.map((x, i) => ({ ...x, i, age: frame - x.born })).filter((x) => x.age >= 0);
     const wind = calm.matches ? 0 : Math.sin((frame * Math.PI) / 22);
     const at = ([x, y]) => [POT.x + x + wind * (Math.max(y, 0) / 150) ** 1.5 * 3, POT.y - y];
@@ -189,25 +192,25 @@ export function createScene(scale) {
     });
     const thick = Math.max(4, Math.min(6, 3 + Math.floor(reach / 9))); // il gambo si fa più robusto, la punta resta sottile
     const low = stem.slice(0, Math.max(2, Math.floor((stem.length * 2) / 3)));
-    twigs.forEach((points) => line(points, 4, '#4E604E'));
-    line(stem, thick, '#4E604E');
-    line(low, thick + 2, '#4E604E');
-    line(stem, thick - 2, '#7AAA5C');
-    line(low, thick, '#7AAA5C');
-    line(stem.map(([x, y]) => [x + 1, y]), 1, '#96C470');
-    twigs.forEach((points) => line(points, 2, '#7AAA5C'));
+    twigs.forEach((points) => line(ctx, points, 4, '#4E604E'));
+    line(ctx, stem, thick, '#4E604E');
+    line(ctx, low, thick + 2, '#4E604E');
+    line(ctx, stem, thick - 2, '#7AAA5C');
+    line(ctx, low, thick, '#7AAA5C');
+    line(ctx, stem.map(([x, y]) => [x + 1, y]), 1, '#96C470');
+    twigs.forEach((points) => line(ctx, points, 2, '#7AAA5C'));
     const [tipX, tipY] = stem.at(-1);
-    part('crown', tipX, tipY + 5 - PARTS.crown[3] / 2);
+    part(ctx, 'crown', tipX, tipY + 5 - PARTS.crown[3] / 2);
 
     for (const [k, own] of branches) {
       const b = BRANCHES[k];
       const hand = b.side > 0 ? 'left' : 'right';
       const letter = b.side > 0 ? 'r' : 'l';
       const [x, y] = at([stemX(b.y), b.y - 8]);
-      part(`low${letter}${stage(Math.max(...own.map((o) => o.size)), 0.35, 0.8)}`, x, y, hand);
+      part(ctx, `low${letter}${stage(Math.max(...own.map((o) => o.size)), 0.35, 0.8)}`, x, y, hand);
       own.filter((o) => o.j % 2 || !o.j).forEach((o) => {
         const [lx, ly] = at(onBranch(b, o.j * 8.2 - 6)); // un po' prima della punta: lì il ramo c'è già
-        leaf(`leaf${[-12, 0, 12][(k + o.j) % 3]}${letter}${stage(o.size, 0.35, 0.8)}`, lx, ly, b.side);
+        leaf(ctx, `leaf${[-12, 0, 12][(k + o.j) % 3]}${letter}${stage(o.size, 0.35, 0.8)}`, lx, ly, b.side);
       });
     }
     list.forEach((o) => {
@@ -215,58 +218,65 @@ export function createScene(scale) {
       const [x, y] = at(onBranch(BRANCHES[k], j * 8.2 - 2 + (o.lap % 3) * 3));
       const size = stage(o.age, 2, 4);
       const shift = [3, 5, 7][size]; // da piccolo sta più vicino al ramo: non deve sembrare staccato
-      fruit(`${o.i % 8 === 6 ? 'flower' : 'berry'}${size}`, o.color, x, y + ((j + o.lap) % 2 ? -shift : shift - 1)); // ogni tanto un fiore
+      fruit(ctx, `${o.i % 8 === 6 ? 'flower' : 'berry'}${size}`, o.color, x, y + ((j + o.lap) % 2 ? -shift : shift - 1)); // ogni tanto un fiore
     });
   }
 
-  /** Il fotogramma del capibara: 0 fermo · 1 e 3 si piega · 2 annaffia */
+  /** Il fotogramma del capibara: 0 fermo · 1 annaffia · 3 si rialza */
   function pose(f) {
-    if (!pour || f < pour.from - 5 || f >= pour.to + 6) return 0;
-    if (f < pour.from - 2) return 1;
-    if (f < pour.to) return 2;
-    return f < pour.to + 3 ? 3 : 1;
+    if (!pour || f < pour.from - 2 || f >= pour.to + 3) return 0;
+    return f < pour.to ? 1 : 3;
+  }
+
+  function drawCapy(c) {
+    const [sx, sy, w, h] = PARTS[`capy${pose(frame)}`];
+    const breath = !calm.matches && frame % 30 >= 15 ? 1 : 0; // la parte sopra scende di un pixel, i piedi restano fermi
+    const waist = 155;
+    c.drawImage(img, sx, sy, w, waist - breath, CAPY.x, CAPY.y + breath, w, waist - breath);
+    c.drawImage(img, sx, sy + waist, w, h - waist, CAPY.x, CAPY.y + waist, w, h - waist);
+  }
+  function drawWater(c) {
+    drops.forEach((d) => { const t = frame - d.f; part(c, `drop${d.size}`, d.x + d.vx * t, d.y + 0.35 * t * t); });
+    if (pour && frame >= pour.from + 4 && frame < pour.to + 4) {
+      const [ax, ay, aw, ah] = PARTS[`splash${Math.floor((frame - pour.from) / 2) % 4}`];
+      c.drawImage(img, ax, ay, aw, ah, Math.round(POT.x - 13 - aw / 2), POT.y + 1 - ah, aw, ah);
+    }
+  }
+  /** Le ombre stanno ferme: si disegnano una volta sola, insieme ai mobili */
+  function floorShadows(c) {
+    shadow(c, CAPY.x + 3, CAPY.x + 127, 273, 9, 8, 0.2);
+    FEET.forEach(([from, to, y]) => shadow(c, CAPY.x + from - 3, CAPY.x + to + 3, y, 4, 3, 0.49));
+    shadow(c, POT.x - 32, POT.x + 36, 282, 8, 9, 0.24);
+    shadow(c, POT.x - 24, POT.x + 25, 283, 5, 4, 0.51);
+  }
+
+  /** Da che punto della stanza si guarda: sul telefono lui e la pianta, nella striscia larga tutta la stanza */
+  function viewFrom(w) {
+    if (w >= ROOM.w) return Math.round((ROOM.w - w) / 2);
+    const x = w < 480 ? 402 - w / 2 : 275 - w / 2;
+    return Math.round(Math.min(Math.max(x, 0), ROOM.w - w));
   }
 
   function draw() {
     if (!img || !el.width) return;
-    const w = el.width;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#E9F1E4';
-    ctx.fillRect(0, 0, w, H);
-    ctx.fillStyle = '#CFE0C6';
-    ctx.fillRect(0, GROUND - 14, w, H);
-    ctx.fillStyle = '#B7CBB0';
-    ctx.fillRect(0, GROUND - 14, w, 1);
-    ctx.setTransform(1, 0, 0, 1, Math.round((w - CONTENT) / 2), 0);
-
-    ctx.fillStyle = 'rgba(84, 74, 92, .18)';
-    [[69, GROUND, 55, 5], [POT.x + 1, GROUND + 20, 33, 6]].forEach(([x, y, rx, ry]) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); });
-
-    // Il respiro: la parte sopra scende di un pixel, i piedi restano fermi
-    const p = pose(frame);
-    const [sx, sy, cw, ch] = PARTS[`capy${p}`];
-    const breath = !calm.matches && frame % 30 >= 15 ? 1 : 0;
-    const waist = 155;
-    ctx.drawImage(img, sx, sy, cw, waist - breath, CAPY.x, CAPY.y + breath, cw, waist - breath);
-    ctx.drawImage(img, sx, sy + waist, cw, ch - waist, CAPY.x, CAPY.y + waist, cw, ch - waist);
-
-    const [px, py, pw, ph] = PARTS.pot;
-    ctx.drawImage(img, px, py, pw, ph, POT.x - pw / 2, POT.y - 9, pw, ph);
-    drawPlant();
-
-    drops.forEach((d) => { const t = frame - d.f; part(`drop${d.size}`, d.x + d.vx * t, d.y + 0.35 * t * t); });
-    if (pour && frame >= pour.from + 4 && frame < pour.to + 4) {
-      const [ax, ay, aw, ah] = PARTS[`splash${Math.floor((frame - pour.from) / 2) % 4}`];
-      ctx.drawImage(img, ax, ay, aw, ah, Math.round(POT.x - 13 - aw / 2), POT.y + 1 - ah, aw, ah);
-    }
+    room.prepare(el.width, viewFrom(el.width), new Date());
+    ctx.setTransform(1, 0, 0, 1, -room.left, 0);
+    room.drawBack(ctx, frame);
+    room.lit(ctx, CAPY.x, CAPY.y, 160, 202, drawCapy);
+    room.lit(ctx, 320, 0, 240, H, (c) => { // la pianta e l'acqua restano ben visibili anche di sera
+      const [px, py, pw, ph] = PARTS.pot;
+      c.drawImage(img, px, py, pw, ph, POT.x - pw / 2, POT.y - 9, pw, ph);
+      drawPlant(c);
+      drawWater(c);
+    }, [0.78, 0.78, 0.86]);
+    room.drawGlow(ctx);
   }
 
   /* ---------- Il tempo ---------- */
   function step() {
     frame += 1;
     if (pour && frame >= pour.from && frame < pour.to) {
-      const [x, y] = SPOUT[pose(frame)];
-      for (let n = 0; n < 2; n++) drops.push({ f: frame, x: CAPY.x + x + 4 + Math.random() * 7 - 3, y: CAPY.y + y + Math.random() * 5 - 2, vx: 1 + Math.random() * 1.6, size: [0, 0, 1, 2][Math.floor(Math.random() * 4)] });
+      for (let n = 0; n < 2; n++) drops.push({ f: frame, x: CAPY.x + SPOUT[0] + Math.random() * 6 - 3, y: CAPY.y + SPOUT[1] + Math.random() * 5 - 3, vx: 1 + Math.random() * 1.6, size: [0, 0, 1, 2][Math.floor(Math.random() * 4)] });
     }
     drops = drops.filter((d) => d.y + 0.35 * (frame - d.f) ** 2 < POT.y - 2);
     if (pour && frame > pour.to + 6) pour = null;
@@ -292,7 +302,7 @@ export function createScene(scale) {
     const w = Math.round(entry.contentRect.width / scale);
     if (w && w !== el.width) { el.width = w; draw(); }
   }).observe(el);
-  loadAtlas().then((loaded) => { img = loaded; run(); }).catch((err) => { console.error(err); el.hidden = true; }); // senza disegni la pagina funziona lo stesso
+  Promise.all([loadAtlas(), loadRoom()]).then(([loaded, winter]) => { room = createRoom(winter, floorShadows); img = loaded; run(); }).catch((err) => { console.error(err); el.hidden = true; }); // senza disegni la pagina funziona lo stesso
 
   return {
     el,

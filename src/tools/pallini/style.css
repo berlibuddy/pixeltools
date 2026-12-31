@@ -30,7 +30,7 @@
 /* ---------- Il capibara e la pianta (scena.js) ----------
    L'altezza è fissa: la pagina non si sposta mentre la pianta cresce */
 .pl-scene { display: block; width: 100%; height: 292px; image-rendering: pixelated; }
-.pl-strip-scene { overflow: hidden; background: #E9F1E4; border: var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+.pl-strip-scene { overflow: hidden; background: #A9B18D; border: var(--border); border-radius: 10px; box-shadow: var(--shadow); }
 .pl-strip-scene .pl-scene { height: 146px; }
 @media (max-resolution: 1.4dppx) { .pl-strip-scene .pl-scene { image-rendering: auto; } }   /* schermi normali: a metà, i pixel si perderebbero */
 
