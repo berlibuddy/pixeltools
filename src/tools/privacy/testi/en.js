@@ -1,0 +1,27 @@
+/* Pagina Privacy — testi in INGLESE (lingua principale).
+   Ogni frase nuova va scritta qui, in it.js E in de.js, poi: npm run testi */
+export default {
+  'privacy.heading': 'Privacy',
+  'privacy.subtitle': 'What happens to your data, in plain words.',
+  'privacy.who.title': 'Who is responsible',
+  'privacy.short.title': 'In short',
+  'privacy.short.text': 'No accounts, ads, analytics or tracking. The files you open are processed on your device and are not sent to us.',
+  'privacy.device.title': 'What stays on your device',
+  'privacy.device.text': 'The app saves a few things in your browser:',
+  'privacy.device.language': 'the language you choose;',
+  'privacy.device.pallini': 'what you write and check off in Pallini;',
+  'privacy.device.backup': 'the date of your last backup;',
+  'privacy.device.offline': 'a copy of the app, so you can use it without internet.',
+  'privacy.device.why': 'They are needed for the features you use (Section 25(2) no. 2 TDDDG, German law). We can’t see them.',
+  'privacy.device.delete': 'You can remove them at any time by clearing the site’s data in your browser. If you want to keep what you have in Pallini, make a backup first.',
+  'privacy.hosting.title': 'Where the site is hosted',
+  'privacy.hosting.text': 'The site is hosted by GitHub (GitHub, Inc., USA). When you open it, GitHub logs your IP address for security purposes, and data may be processed in the United States. The legal basis is our legitimate interest in offering a secure, working site (Art. 6(1)(f) GDPR).',
+  'privacy.hosting.more': 'How GitHub handles data and how long it keeps it:',
+  'privacy.hosting.link': 'GitHub’s privacy statement ↗',
+  'privacy.contact.title': 'If you write to us',
+  'privacy.contact.text': 'We use your email address and message only to reply to you (Art. 6(1)(f) GDPR). We delete them when they are no longer needed, unless the law requires us to keep them.',
+  'privacy.rights.title': 'Your rights',
+  'privacy.rights.text': 'You can ask us for access to your data, and for its correction, deletion, restriction or portability, and you can object to its use. Just send an email.',
+  'privacy.rights.complaint': 'If something doesn’t look right, write to us and we’ll try to sort it out together. You also have the right to complain to a data protection authority, for example the one in Berlin (Berliner Beauftragte für Datenschutz und Informationsfreiheit).',
+  'privacy.updated': 'Last updated:',
+};

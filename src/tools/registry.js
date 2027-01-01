@@ -126,4 +126,16 @@ export const TOOLS = [
     hidden: true, // pagina, non un tool: si apre dal link nel footer
     load: () => import('./credits/tool.js'),
   },
+  {
+    id: 'privacy',
+    title: t('tool.privacy.title'),
+    hidden: true, // pagina, non un tool: si apre dal link nel footer
+    load: () => import('./privacy/tool.js'),
+  },
+  {
+    id: 'about',
+    title: t('tool.about.title'),
+    hidden: true, // pagina, non un tool: si apre dal link nel footer
+    load: () => import('./about/tool.js'),
+  },
 ];

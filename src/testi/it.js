@@ -10,6 +10,8 @@ export default {
   'dash.lead': 'I tuoi file non lasciano mai il tuo dispositivo: tutto viene elaborato qui, nella pagina.',
   'footer.text': 'PixelTools · nessun upload, nessun tracciamento · i file restano sul tuo dispositivo',
   'footer.credits': 'Crediti e licenze',
+  'footer.privacy': 'Privacy',
+  'footer.about': 'Il progetto',
   'lang.label': 'Lingua',
   'dash.search': 'Cerca uno strumento',
   'dash.searchHint': 'Cerca uno strumento…',
@@ -63,6 +65,8 @@ export default {
   'tool.pallini.title': 'Pallini',
   'tool.pallini.desc': 'Il tuo quaderno del mese: abitudini da segnare con un tocco e cose da fare.',
   'tool.credits.title': 'Crediti e licenze',
+  'tool.privacy.title': 'Privacy',
+  'tool.about.title': 'Il progetto',
   // Pezzi comuni a più tool (src/core/)
   'common.wait': '⏳ Attendi…',
   'common.imageRead': 'Impossibile leggere l\'immagine "{name}".',

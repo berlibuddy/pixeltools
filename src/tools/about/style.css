@@ -1,0 +1,9 @@
+/* PixelTools — src/tools/about/style.css · PAGINA: IL PROGETTO */
+.about-panel p,
+.about-panel ul { max-width: 62ch; margin: 0 0 12px; line-height: 1.55; }
+.about-panel ul { padding-left: 1.25em; }
+.about-panel h3 { margin: 24px 0 6px; font-size: 1.1rem; font-weight: 700; }
+.about-panel h3:first-child { margin-top: 0; }
+.about-panel .about-write { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 0; }
+.about-panel .about-write .btn { min-height: 44px; }
+.about-address { min-width: 0; overflow-wrap: anywhere; user-select: all; }   /* un tocco lungo la seleziona tutta */

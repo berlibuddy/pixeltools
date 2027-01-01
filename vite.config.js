@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { OWNER } from './src/core/titolare.js';
 
 const BASE = '/pixeltools/';
 
@@ -92,6 +93,14 @@ function serviceWorker(bundle) {
 export default defineConfig({
   base: BASE,
   plugins: [
+    {
+      name: 'pixeltools-privacy',
+      apply: 'build', // mai online una pagina Privacy senza i dati di chi è responsabile
+      buildStart() {
+        const missing = Object.keys(OWNER).filter((key) => !OWNER[key].trim());
+        if (missing.length) throw new Error(`Privacy: in src/core/titolare.js manca: ${missing.join(', ')}`);
+      },
+    },
     {
       name: 'pixeltools-csp',
       apply: 'build', // solo nel sito pubblicato: `npm run dev` usa trucchi che la CSP bloccherebbe

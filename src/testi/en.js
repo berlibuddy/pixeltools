@@ -10,6 +10,8 @@ export default {
   'dash.lead': 'Your files never leave your device: everything is processed right here, in the page.',
   'footer.text': 'PixelTools · no uploads, no tracking · your files stay on your device',
   'footer.credits': 'Credits & licenses',
+  'footer.privacy': 'Privacy',
+  'footer.about': 'About',
   'lang.label': 'Language',
   'dash.search': 'Search for a tool',
   'dash.searchHint': 'Search for a tool…',
@@ -63,6 +65,8 @@ export default {
   'tool.pallini.title': 'Pallini',
   'tool.pallini.desc': 'Your notebook for the month: habits you mark with one tap and things to do.',
   'tool.credits.title': 'Credits & licenses',
+  'tool.privacy.title': 'Privacy',
+  'tool.about.title': 'About',
   // Pezzi comuni a più tool (src/core/)
   'common.wait': '⏳ Please wait…',
   'common.imageRead': 'Can’t read the image "{name}".',
