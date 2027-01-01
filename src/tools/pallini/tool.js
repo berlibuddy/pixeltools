@@ -103,7 +103,7 @@ export async function init(ws, toolHooks) {
                         // (el resta lo stesso tra un disegno e l'altro: non si perde quello che si scrive)
   let weekShift = 0;    // settimana mostrata: 0 = questa, -1 = la scorsa…
   let openDay = null;   // giorno aperto nella settimana, uno alla volta (null = oggi, '' = nessuno)
-  let reportMonth = null; // mese della pagella (null = lo sceglie lei)
+  let reportMonth = null; // mese della pagella (null = quello di adesso, anche quando cambia)
   let closedOpen = false; // pagella: aperto l'elenco delle cose fatte
   let open = null;      // riga aperta sotto un'abitudine: { habit, dot? } (dot = pallino toccato)
   let note = null;      // avviso breve al posto dei numeri: { id, text, action, fn }
@@ -807,13 +807,11 @@ export async function init(ws, toolHooks) {
 
   function reportView(now) {
     const first = [now.month, ...alive('dot').map((x) => x.day.slice(0, 7)), ...alive('task').filter((x) => x.done).map((x) => x.done.slice(0, 7))].sort()[0];
-    // Nei primi giorni del mese interessa quello appena finito
-    const last = prevMonth(now.month);
-    const month = reportMonth ?? (Number(now.today.slice(8)) <= 7 && dotsIn(last).length ? last : now.month);
+    const month = reportMonth ?? now.month; // dal primo del mese si vede quello nuovo; i passati con la freccia
     const rep = reportOf(month, now);
     const text = reportText(rep, now);
     showPlant(stage, month);
-    const turn = (to, key, label, sign, off) => button({ class: 'btn pl-turn', 'aria-label': label, disabled: off, dataset: { key }, onclick: () => { reportMonth = to; closedOpen = false; draw(); } }, sign);
+    const turn = (to, key, label, sign, off) => button({ class: 'btn pl-turn', 'aria-label': label, disabled: off, dataset: { key }, onclick: () => { reportMonth = to === now.month ? null : to; closedOpen = false; draw(); } }, sign);
     const year = month.slice(0, 4) === now.month.slice(0, 4) ? '' : ` ${month.slice(0, 4)}`;
     const prep = monthToPrepare(now);
     const closed = rep.closed.length > 0 && h('details', { class: 'pl-closed', open: closedOpen, ontoggle: (e) => { closedOpen = e.target.open; } },

@@ -1,9 +1,8 @@
 /* =============================================================
    PixelTools — src/tools/pallini/scena.js
-   IL CAPIBARA E LA PIANTA: la pianta cresce un po' ogni giorno del mese,
-   da sola. Ogni pallino è un frutto del colore della sua abitudine, e nasce
-   dove la pianta è cresciuta quel giorno: in basso l'inizio del mese, in alto
-   la fine. La pianta non muore e non perde niente da sola.
+   IL CAPIBARA E LA PIANTA: il primo del mese sono due foglioline. Da sola
+   cresce piano, fino a metà; ogni pallino la fa crescere di più ed è un frutto
+   del colore della sua abitudine: in basso l'inizio del mese, in alto la fine. La pianta non muore e non perde niente da sola.
    Lui sta sul puff e beve il caffè. Quando arriva un pallino nuovo si cambia
    inquadratura: entra con l'annaffiatoio, annaffia, il frutto spunta, esce.
    Con i tagli non si vede mai che si alza o che prende e posa le cose.
@@ -32,6 +31,7 @@ const STEPS_OUT = 14;
 const COFFEE_BACK = 10 * 60 * 1000; // dopo aver annaffiato la tazza resta sullo sgabello, poi la riprende
 const seconds = (from, to = from) => Math.round((from + Math.random() * (to - from)) * 12.5); // in fotogrammi
 const TICK = 80;        // millisecondi per fotogramma: 12 al secondo, da videogioco
+const SPROUT = 12;      // altezza del germoglio, il primo del mese
 const GROWN = 99;       // età di un frutto già cresciuto
 
 /* ---------- Lo scheletro della pianta ----------
@@ -49,27 +49,26 @@ function onBranch(b, t) {
   const len = 13 + t;
   return [stemX(b.y) + b.side * len * 0.93, b.y + len * 0.42 + len * len * 0.0016];
 }
-/** Quanti posti ha aperto il tempo: 3 il primo del mese, tutti l'ultimo */
-const opened = (day, days) => 3 + ((day - 1) * (SLOTS.length - 3)) / (days - 1);
+/** I posti che apre il tempo da solo, in tutto il mese: fino al quinto ramo, metà pianta. L'altra metà la fanno i pallini */
+const ALONE = SLOTS.findIndex(({ k }) => k === 5);
+/** Quanti posti ha aperto il tempo: nessuno il primo del mese (due foglioline), poi un po' al giorno */
+const opened = (day, days) => ((day - 1) * ALONE) / (days - 1);
 /**
- * Dove sta ogni frutto. Il mese apre i posti un po' al giorno: 3 il primo, tutti l'ultimo.
- * Un frutto prende il posto libero più nuovo del suo giorno; se quel giorno non ce n'è più,
- * la pianta corre avanti. Chi arriva dopo non sposta chi c'era già.
+ * Dove sta ogni frutto. Ogni pallino apre un posto in più, oltre a quelli aperti dal tempo, e il
+ * frutto prende il più nuovo che c'era quel giorno. Chi arriva dopo non sposta chi c'era già.
  * @param {number[]} born  il giorno (1–31) di ogni pallino, dal primo segnato
- * @returns {{ slot: number, lap: number, ahead: number }[]} ahead = posti che servono fin qui
+ * @returns {{ slot: number, lap: number }[]}
  */
 function assign(born, days) {
   let used = new Set();
   let lap = 0;      // finiti tutti i posti si ricomincia, un po' spostati
-  let ahead = 0;
-  return born.map((day) => {
+  return born.map((day, i) => {
     if (used.size === SLOTS.length) { used = new Set(); lap += 1; }
-    let slot = Math.min(Math.max(Math.floor(opened(day, days)), ahead), SLOTS.length) - 1;
+    let slot = Math.min(Math.floor(opened(day, days)) + i + 1, SLOTS.length) - 1;
     while (slot >= 0 && used.has(slot)) slot -= 1;
     if (slot < 0) { slot = 0; while (used.has(slot)) slot += 1; }
     used.add(slot);
-    ahead = Math.max(ahead, slot + 1);
-    return { slot, lap, ahead };
+    return { slot, lap };
   });
 }
 /** Quanto è cresciuto: 0 appena nato, 1 a metà, 2 grande */
@@ -136,14 +135,15 @@ export function createScene(strip) {
   let img = null;
   let room = null;
   let key = null;
-  let fruits = [];   // { color, slot, lap, ahead, born } born = fotogramma in cui spunta (-GROWN = c'era già)
+  let fruits = [];   // { color, slot, lap, born } born = fotogramma in cui spunta (-GROWN = c'era già)
   let plantTop = 0;  // quanto è alta la pianta: serve per avvicinarsi senza tagliarla
-  let open = 3;      // posti aperti dai giorni passati; la parte dopo la virgola è un rametto a metà
+  let open = 0;      // posti aperti dai giorni passati; la parte dopo la virgola è un rametto a metà
   let frame = 0;
   let pour = null;   // { from, to } fotogrammi in cui l'acqua esce
   let drops = [];
   let seen = false;  // si vede sullo schermo?
   let timer = 0;
+  let slow = 0;      // con il movimento ridotto: un disegno al minuto, per la luce
   let across = 0;    // larghezza sullo schermo, in pixel CSS
   let walk = null;   // { k, back } k = passi che mancano al vaso (0 = ci è arrivato) · back = sta andando via
   let shot = 'wide'; // relax · plant · wide
@@ -183,21 +183,21 @@ export function createScene(strip) {
     const at = ([x, y]) => [POT.x + x + wind * (Math.max(y, 0) / 150) ** 1.5 * 3, POT.y - y];
     const grow = (age) => Math.min(1, age / 7);
 
-    // I rami: posto per posto, quanto è cresciuto (da 0 a 1). Prima quello che ha fatto crescere
-    // il tempo, poi quello che la pianta ha corso avanti per far posto ai frutti
+    // I rami: posto per posto, quanto è cresciuto (da 0 a 1). Un po' li apre il tempo, uno ogni pallino
     const branches = new Map();
-    const whole = Math.floor(open);
-    const reach = Math.max(whole, ...list.map((x) => x.ahead));
-    for (let i = 0; i < Math.min(Math.max(reach, Math.ceil(open)), SLOTS.length); i++) {
-      const pushed = i < whole ? null : list.find((x) => x.ahead > i);
-      const size = i < whole ? 1 : Math.max(i === whole ? open - whole : 0, pushed ? grow(pushed.age) : 0);
+    const reach = Math.min(list.reduce((sum, x) => sum + grow(x.age), open), SLOTS.length);
+    for (let i = 0; i < reach; i++) {
       const { k, j } = SLOTS[i];
       if (!branches.has(k)) branches.set(k, []);
-      branches.get(k).push({ j, size });
+      branches.get(k).push({ j, size: Math.min(1, reach - i) });
     }
-    const topK = Math.max(...branches.keys());
-    const under = topK ? BRANCHES[topK - 1].y + 9 : 12;
-    const height = under + (BRANCHES[topK].y + 9 - under) * Math.max(...branches.get(topK).map((x) => x.size));
+    // Senza rami c'è il germoglio: un gambo corto con due foglioline in punta
+    let height = SPROUT;
+    if (branches.size) {
+      const topK = Math.max(...branches.keys());
+      const under = topK ? BRANCHES[topK - 1].y + 9 : SPROUT;
+      height = under + (BRANCHES[topK].y + 9 - under) * Math.max(...branches.get(topK).map((x) => x.size));
+    }
 
     plantTop = height;
     const stem = [];
@@ -382,9 +382,14 @@ export function createScene(strip) {
   }
   function run() {
     clearInterval(timer);
+    clearInterval(slow);
     timer = 0;
-    if (seen && img && !document.hidden && !calm.matches) timer = setInterval(step, TICK); // ferma quando non si vede: non consuma batteria
-    else draw();
+    const on = seen && img && !document.hidden; // ferma quando non si vede: non consuma batteria
+    if (on && !calm.matches) timer = setInterval(step, TICK);
+    else {
+      draw();
+      if (on) slow = setInterval(draw, 60000);
+    }
   }
   /** Tutto già cresciuto, niente acqua, lui di nuovo sul puff */
   function settle() {

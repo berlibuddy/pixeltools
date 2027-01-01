@@ -39,6 +39,11 @@ function canvasOf(w, h) {
   ctx.imageSmoothingEnabled = false;
   return ctx;
 }
+/** Di giorno: il blu che ravviva il cielo, il giallo del sole, la neve dei tetti più chiara, il sole che entra in stanza */
+const SKY = ['rgb(30 150 255)', 'rgb(165 222 255)'];
+const SUN = ['rgb(255 205 70 / .85)', 'rgb(255 236 170 / .55)'];
+const ROOFS_DAY = [1.2, 1.15, 1.05];
+const SUNLIGHT = [255, 238, 190, 0.38];
 const mix = (day, night, n) => day.map((x, i) => x + (night[i] - x) * n);
 const rgb = (parts, scale = 255) => `rgb(${parts.map((x) => Math.round(x * scale)).join(' ')})`;
 
@@ -137,6 +142,19 @@ export function createRoom(img, furnish) {
     return ctx.canvas;
   }
 
+  /** Il sole del disegno, più giallo, con un alone a quadratini */
+  function drawSun(ctx, x, y) {
+    const [, , w, h] = PARTS.sun;
+    const sun = canvasOf(w, h);
+    put(sun, 'sun', 0, 0);
+    sun.globalCompositeOperation = 'source-atop';
+    sun.fillStyle = SUN[0];
+    sun.fillRect(0, 0, w, h);
+    ctx.fillStyle = SUN[1];
+    for (let dy = -20; dy < 20; dy += 2) for (let dx = -20; dx < 20; dx += 2) if ((dx + 1) ** 2 + (dy + 1) ** 2 < 400) ctx.fillRect(x + w / 2 + dx, y + h / 2 + dy, 2, 2);
+    ctx.drawImage(sun.canvas, x, y);
+  }
+
   function buildOutside() {
     const ctx = canvasOf(ROOM.w, GLASS);
     [['day', 1], ['night', night]].forEach(([name, alpha]) => {
@@ -144,11 +162,15 @@ export function createRoom(img, furnish) {
       ctx.globalAlpha = alpha;
       ctx.drawImage(img, sx, sy, w, h, 0, 0, w * 2, h * 2);
     });
+    // Il cielo di giorno è più azzurro del disegno; verso sera l'aggiunta sparisce
+    ctx.globalAlpha = 1 - night;
+    ['color', 'multiply'].forEach((how, i) => { ctx.globalCompositeOperation = how; ctx.fillStyle = SKY[i]; ctx.fillRect(0, 0, ROOM.w, GLASS); });
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = Math.max(0, 1 - Math.abs(night - 0.5) * 2) * 0.5; // alba e tramonto
     ctx.fillStyle = 'rgb(246 176 140)';
     ctx.fillRect(0, 0, ROOM.w, GLASS);
     ctx.globalAlpha = 1;
-    put(ctx, night < 0.5 ? 'sun' : 'moon', 330, 14);
+    if (night < 0.5) drawSun(ctx, 330, 14); else put(ctx, 'moon', 330, 14);
     sky = ctx.canvas;
 
     const cloud = rgb(mix([1, 1, 1], [0.42, 0.47, 0.72], night));
@@ -160,7 +182,7 @@ export function createRoom(img, furnish) {
     put(town, 'houses', 0, 0);
     const data = town.getImageData(0, 0, w, h);
     const px = data.data;
-    const dim = mix([1, 1, 1], [0.36, 0.41, 0.66], night);
+    const dim = mix(ROOFS_DAY, [0.36, 0.41, 0.66], night);
     for (let i = 0; i < px.length; i += 4) {
       const lamp = px[i] > 200 && px[i + 1] > 150 && px[i + 2] < 165 && px[i] - px[i + 2] > 70;
       if (!lamp) for (let c = 0; c < 3; c++) px[i + c] *= dim[c];
@@ -226,8 +248,15 @@ export function createRoom(img, furnish) {
       });
       ctx.drawImage(room, view.x, view.y);
     },
-    /** L'ultima cosa: il chiarore della lampada */
+    /** L'ultima cosa: di giorno il sole che entra, di sera il chiarore della lampada */
     drawGlow(ctx) {
+      if (night < 1) {
+        const [r, g, b, much] = SUNLIGHT;
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.fillStyle = `rgb(${r} ${g} ${b} / ${much * (1 - night)})`;
+        ctx.fillRect(view.x, view.y, view.w, view.h);
+        ctx.globalCompositeOperation = 'source-over';
+      }
       if (!night) return;
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(glow, BALL.x - 80, BALL.y - 80);
