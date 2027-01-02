@@ -923,7 +923,10 @@ export async function init(ws, toolHooks) {
     const now = clock();
     const [year, number] = month.split('-').map(Number);
     const days = new Date(year, number, 0).getDate();
-    scene.set(month, dots.map((x) => ({ color: colors[x.habit], day: Number(x.day.slice(8)) })), month === now.month ? Number(now.today.slice(8)) : days, days);
+    scene.set(month, dots.map((x) => ({ color: colors[x.habit], day: Number(x.day.slice(8)) })), month === now.month ? Number(now.today.slice(8)) : days, days, {
+      all: habitsOf(now.month).every((habit) => dots.some((x) => x.habit === habit.id && x.day === now.today)),
+      party: cheer?.done,
+    });
     scene.el.setAttribute('aria-label', t('pallini.plant', { dots: t('pallini.total', { n: dots.length }) }));
   }
 
