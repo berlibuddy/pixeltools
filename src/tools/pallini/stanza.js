@@ -42,6 +42,9 @@ function canvasOf(w, h) {
 /** Di giorno: il blu che ravviva il cielo, il giallo del sole, la neve dei tetti più chiara, il sole che entra in stanza */
 const SKY = ['rgb(30 150 255)', 'rgb(165 222 255)'];
 const SUN = ['rgb(255 205 70 / .85)', 'rgb(255 236 170 / .55)'];
+/** Alba e tramonto: i colori del cielo, dall'alto giù fino ai tetti */
+const DUSK = [[70, 60, 130], [150, 90, 160], [225, 120, 140], [250, 160, 110], [255, 205, 120]];
+const SUN_GONE = 0.6; // a questo punto il sole è sparito dietro i tetti, e c'è la luna
 const ROOFS_DAY = [1.2, 1.15, 1.05];
 const SUNLIGHT = [255, 238, 190, 0.38];
 const mix = (day, night, n) => day.map((x, i) => x + (night[i] - x) * n);
@@ -166,11 +169,17 @@ export function createRoom(img, furnish) {
     ctx.globalAlpha = 1 - night;
     ['color', 'multiply'].forEach((how, i) => { ctx.globalCompositeOperation = how; ctx.fillStyle = SKY[i]; ctx.fillRect(0, 0, ROOM.w, GLASS); });
     ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = Math.max(0, 1 - Math.abs(night - 0.5) * 2) * 0.5; // alba e tramonto
-    ctx.fillStyle = 'rgb(246 176 140)';
-    ctx.fillRect(0, 0, ROOM.w, GLASS);
+    // All'alba e al tramonto si tinge a fasce, dal viola all'arancio: niente di giorno, niente di notte
+    ctx.globalAlpha = Math.max(0, Math.sin(Math.PI * Math.min(1, night * 1.15))) ** 0.8 * 0.85;
+    for (let y = 0; y < GLASS; y += 6) {
+      const at = Math.min(y / 37.5, DUSK.length - 1.01);
+      const k = Math.floor(at);
+      ctx.fillStyle = rgb(mix(DUSK[k], DUSK[k + 1], at - k), 1);
+      ctx.fillRect(0, y, ROOM.w, 6);
+    }
     ctx.globalAlpha = 1;
-    if (night < 0.5) drawSun(ctx, 330, 14); else put(ctx, 'moon', 330, 14);
+    // Il sole scende dietro i tetti (all'alba sale), poi tocca alla luna
+    if (night < SUN_GONE) drawSun(ctx, 330, 14 + Math.round((night / SUN_GONE) ** 1.1 * 118)); else put(ctx, 'moon', 330, 14);
     sky = ctx.canvas;
 
     const cloud = rgb(mix([1, 1, 1], [0.42, 0.47, 0.72], night));
