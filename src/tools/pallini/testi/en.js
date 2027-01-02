@@ -155,4 +155,20 @@ export default {
   // Cosa c'è in un backup
   'pallini.n.habit': { one: '{n} habit', other: '{n} habits' },
   'pallini.n.task': { one: '{n} thing to do', other: '{n} things to do' },
+  // Folded lists, stars, other months
+  'pallini.more.habits': { one: '{n} more', other: '{n} more' },
+  'pallini.more.tasks': 'Everything else',
+  'pallini.more.all': 'The list',
+  'pallini.task.added': '✓ "{text}" is on the list',
+  'pallini.star': 'Important',
+  'pallini.star.hint': 'Stays in view, at the top of the list.',
+  'pallini.star.full': 'You already have {n}: take a star off another one first.',
+  'pallini.prep.star': 'Tap the star to keep the important things in view.',
+  'pallini.past.hint': 'Tap a number if you forgot a dot.',
+  'pallini.past.add': '{name}: add a dot you forgot',
+  'pallini.past.ask': 'Forgot a dot? Which day was it?',
+  'pallini.past.day': 'Day',
+  'pallini.past.mark': 'Mark',
+  'pallini.past.tasks': 'Done · {month}',
+  'pallini.past.closed': { one: '{n} thing done', other: '{n} things done' },
 };

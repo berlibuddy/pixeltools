@@ -156,4 +156,20 @@ export default {
   // Cosa c'è in un backup
   'pallini.n.habit': { one: '{n} abitudine', other: '{n} abitudini' },
   'pallini.n.task': { one: '{n} cosa da fare', other: '{n} cose da fare' },
+  // Tendine, stelle, altri mesi
+  'pallini.more.habits': { one: 'Altra {n}', other: 'Altre {n}' },
+  'pallini.more.tasks': 'Tutte le altre',
+  'pallini.more.all': 'La lista',
+  'pallini.task.added': '✓ "{text}" è nella lista',
+  'pallini.star': 'Importante',
+  'pallini.star.hint': 'Resta in vista, in cima alla lista.',
+  'pallini.star.full': 'Ne hai già {n}: per questa, togli una stella a un\'altra.',
+  'pallini.prep.star': 'Tocca la stella per tenere in vista le cose importanti.',
+  'pallini.past.hint': 'Tocca un numero se ti eri dimenticato un pallino.',
+  'pallini.past.add': '{name}: aggiungi un pallino dimenticato',
+  'pallini.past.ask': 'Un pallino dimenticato? Che giorno era?',
+  'pallini.past.day': 'Giorno',
+  'pallini.past.mark': 'Segna',
+  'pallini.past.tasks': 'Cose fatte · {month}',
+  'pallini.past.closed': { one: '{n} cosa fatta', other: '{n} cose fatte' },
 };

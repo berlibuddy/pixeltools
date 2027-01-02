@@ -154,6 +154,32 @@ button.pl-cell { cursor: pointer; }
 .pl-late p { flex-basis: 100%; font-size: .9rem; color: var(--muted); }
 .pl-late .btn { min-height: 44px; box-shadow: none; }
 
+/* ---------- Tendine e stelle ---------- */
+.pl-weekhead p { font-size: .875rem; }
+.pl-fold { border-top: 1px solid #D9D2C4; }
+.pl-fold h5 { margin: 0; }
+.pl-fold .pl-dayhead { padding: 6px 0; min-height: 50px; }
+.pl-foldhint { flex: 1; min-width: 0; overflow: hidden; font-size: .875rem; font-weight: 500; text-align: right; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.is-open > h5 .pl-arrow { margin-top: 5px; transform: rotate(225deg); }
+.pl-task + .pl-fold, .pl-habit + .pl-fold { margin-top: 6px; }
+.pl-star { flex: none; font-size: 1.35rem; line-height: 1; color: #E8AE1C; -webkit-text-stroke: 1px #8A6200; }
+.pl-starfield { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: .95rem; font-weight: 600; cursor: pointer; }
+.pl-starfield input { position: absolute; opacity: 0; }
+.pl-starfield .pl-star { font-size: 1.9rem; }
+.pl-starfield small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
+.pl-starfield input:not(:checked) + .pl-star, .pl-starbtn[aria-pressed="false"] { color: transparent; -webkit-text-stroke-color: var(--muted); }
+.pl-starfield input:focus-visible + .pl-star { outline: 2px dashed var(--ink); outline-offset: 2px; }
+.pl-starbtn { width: 44px; height: 44px; padding: 0; font-family: var(--font-text); font-size: 1.6rem; background: none; border: 0; cursor: pointer; }
+.pl-starbtn[hidden] { display: none; }
+
+/* ---------- Un altro mese ---------- */
+.pl-dot.is-past { background: color-mix(in srgb, var(--dot) 70%, var(--paper)); box-shadow: none; }
+.pl-dot.is-next { border-color: #CFC7BA; box-shadow: none; cursor: default; }   /* come sempre, ma più chiaro: non è ancora il momento */
+span.pl-name { cursor: default; }
+span.pl-name:hover { text-decoration: none; }
+.pl-extra input[type="date"] { min-height: 44px; padding: 8px 10px; font: 500 16px var(--font-text); color: var(--ink); background: var(--paper); border: var(--border); border-radius: var(--radius-sm); }
+.pl-ticks li::before { content: '✓'; }
+
 /* ---------- Prepara il mese ---------- */
 .pl-view .pl-prep { padding: 0; }
 .pl-prep h4 { margin: 0; }
