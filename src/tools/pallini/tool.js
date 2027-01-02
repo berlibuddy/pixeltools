@@ -1,7 +1,7 @@
 /* =============================================================
    PixelTools — src/tools/pallini/tool.js
    TOOL — PALLINI: il quaderno (abitudini, cose da fare, settimana)
-   I dati stanno nel browser, li salva src/core/dati.js. Cinque tipi:
+   I dati stanno nel browser, li salva src/core/dati.js. Sei tipi:
      habit  { name, color, order, from, until?, goals }
             from / until = primo mese in cui c'è / mese da cui non c'è più
             goals = { '2026-12': 12 }: il numero scelto vale da quel mese in
@@ -12,6 +12,8 @@
             star = importante: resta in vista, al massimo MAX_STARS
             day = giorno in cui si fa · senza day sta nella lista del mese
             done = giorno in cui è stata fatta davvero
+     goal   { text, order, by, from, done?, habit?, target? }   obiettivo, da finire entro il mese `by`
+            con habit e target si conta da solo: i pallini di quell'abitudine dal giorno `from`
      month  { month }   quel mese è stato preparato: la riga "Prepara" non torna
      answer { month, habit, answer }   Pagella: com'è andata con quell'abitudine, se ha voglia di dirlo
    Giorni e mesi sono testo, nell'ora del telefono: cambiando fuso orario
@@ -37,6 +39,7 @@ export { view };
 const TOOL = 'pallini';
 const MAX_GOAL = 31;
 const MAX_STARS = 3;    // cose importanti: poche, se no non lo è più nessuna
+const MAX_TARGET = 999;
 const AHEAD = 12;       // mesi avanti in cui ci si può organizzare
 const FIRST_HABITS = 5; // abitudini sempre in vista; le altre si aprono
 const NOTE_TIME = 8000; // quanto resta "✓ Segnato · Cambia"
@@ -83,6 +86,8 @@ const VALID = {
   dot: (x) => typeof x.habit === 'string' && isDay(x.day) && (x.time == null || /^\d{1,2}:\d{2}$/.test(x.time)),
   task: (x) => isText(x.text, 120) && Number.isFinite(x.order) && isMonth(x.month) && (x.day == null || isDay(x.day)) && (x.done == null || isDay(x.done)) && (x.star == null || typeof x.star === 'boolean'),
   month: (x) => isMonth(x.month),
+  goal: (x) => isText(x.text, 120) && Number.isFinite(x.order) && isMonth(x.by) && isDay(x.from) && (x.done == null || isDay(x.done))
+    && (x.habit == null || (typeof x.habit === 'string' && Number.isInteger(x.target) && x.target > 0 && x.target <= MAX_TARGET)),
   answer: (x) => isMonth(x.month) && typeof x.habit === 'string' && ANSWERS.includes(x.answer),
 };
 const isValid = (x) => Object.hasOwn(VALID, x.type) && VALID[x.type](x);
@@ -95,7 +100,7 @@ function tick() {
 
 export async function init(ws, toolHooks) {
   const status = $('.status', ws);
-  const els = { head: $('#pl-month-head', ws), habitsBox: $('#pl-habits', ws).parentElement, tasksBox: $('#pl-tasks', ws).parentElement, habits: $('#pl-habits', ws), tasksTitle: $('#pl-tasks-title', ws), tasks: $('#pl-tasks', ws), todayBox: $('#pl-today-box', ws), todayTitle: $('#pl-today-title', ws), today: $('#pl-today', ws), week: $('#pl-view-week', ws), report: $('#pl-view-report', ws), prep: $('#pl-prep', ws) };
+  const els = { head: $('#pl-month-head', ws), habitsBox: $('#pl-habits', ws).parentElement, tasksBox: $('#pl-tasks', ws).parentElement, goalsBox: $('#pl-goals-box', ws), habits: $('#pl-habits', ws), tasksTitle: $('#pl-tasks-title', ws), tasks: $('#pl-tasks', ws), todayBox: $('#pl-today-box', ws), todayTitle: $('#pl-today-title', ws), today: $('#pl-today', ws), week: $('#pl-view-week', ws), report: $('#pl-view-report', ws), prep: $('#pl-prep', ws) };
 
   // Il capibara e la sua pianta: una striscia nel Mese, grande nel Riepilogo
   const strip = createScene(true);
@@ -107,7 +112,8 @@ export async function init(ws, toolHooks) {
   let form = null;      // scheda aperta: { kind: 'habit' | 'task' | 'prep', page: 'month' | 'week', id, day?, el }
                         // (el resta lo stesso tra un disegno e l'altro: non si perde quello che si scrive)
   let shownMonth = null; // mese che si guarda nella pagina Mese (null = quello di adesso, anche quando cambia)
-  const unfolded = { habits: false, tasks: false }; // tendine aperte
+  const unfolded = { habits: false, tasks: false, goals: false }; // tendine aperte (gli obiettivi partono sempre chiusi: non sono per oggi)
+  let cheer = null;     // un obiettivo che cresce: { habit, text }, sotto l'abitudine appena segnata
   let weekShift = 0;    // settimana mostrata: 0 = questa, -1 = la scorsa…
   let openDay = null;   // giorno aperto nella settimana, uno alla volta (null = oggi, '' = nessuno)
   let reportMonth = null; // mese della pagella (null = quello di adesso, anche quando cambia)
@@ -191,9 +197,30 @@ export async function init(ws, toolHooks) {
   const small = (label, onclick, extra = {}) => button({ class: 'btn btn-small', onclick, ...extra }, label);
   const link = (label, onclick, key) => button({ class: 'pl-link', onclick, dataset: { key } }, label);
 
+  const habitOf = (goal) => alive('habit').find((x) => x.id === goal.habit);
+  const countGoal = (goal) => alive('dot').filter((x) => x.habit === goal.habit && x.day >= goal.from).length;
+  const reached = (goal) => (goal.habit ? countGoal(goal) >= goal.target : Boolean(goal.done));
+
+  /** Aggiunge un pallino e, se fa crescere un obiettivo, lo ricorda: a metà, quasi alla fine e all'arrivo.
+      Nel resto del tempo, silenzio. */
+  function grow(habit, dot) {
+    const goals = alive('goal').filter((x) => x.habit === habit.id && dot.day >= x.from);
+    save(dot);
+    cheer = null;
+    goals.forEach((goal) => {
+      const n = countGoal(goal);
+      const { target } = goal;
+      let step = null;
+      if (n === target) step = 'done';
+      else if (target >= 10 && n === target - Math.ceil(target / 12)) step = 'near';
+      else if (target >= 10 && n === Math.ceil(target / 2)) step = 'half';
+      if (step) cheer = { habit: habit.id, done: step === 'done', text: t(`pallini.goal.say.${step}`, { name: habit.name, n, target }) };
+    });
+  }
+
   function addDot(habit, now) {
     const dot = newItem(TOOL, 'dot', { habit: habit.id, day: now.today, time: now.time });
-    save(dot);
+    grow(habit, dot);
     open = null;
     say(habit.id, t('pallini.marked'), t('pallini.change'), () => { note = null; open = { habit: habit.id }; draw(); });
     draw();
@@ -202,13 +229,14 @@ export async function init(ws, toolHooks) {
   /** Senza numero i quadretti sono i giorni del mese: se ne può segnare uno passato */
   function addPastDot(habit, day) {
     const dot = newItem(TOOL, 'dot', { habit: habit.id, day });
-    save(dot);
+    grow(habit, dot);
     open = null;
     say(habit.id, t('pallini.markedFor', { day: shortDay(day) }));
     draw();
   }
 
   function removeDot(habit, dot) {
+    cheer = null;
     remove(dot);
     open = null;
     note = null;
@@ -326,7 +354,9 @@ export async function init(ws, toolHooks) {
           now.when === 'past' ? h('span', { class: 'pl-name' }, habit.name) : button({ class: 'pl-name', 'aria-label': t('pallini.edit', { name: habit.name }), dataset: { key: `name-${habit.id}` }, onclick: () => openHabitForm(habit) }, habit.name),
           info),
         h('div', { class: `pl-strip${cells.length > 20 ? ' is-long' : ''}` }, ...cells)),
-      habitExtra(habit, now, todays));
+      habitExtra(habit, now, todays),
+      cheer?.habit === habit.id && h('div', { class: `pl-cheer${cheer.done ? ' is-done' : ''}`, role: 'status' }, h('p', {}, cheer.text),
+        button({ class: 'pl-x', 'aria-label': t('pallini.form.close'), onclick: () => { cheer = null; draw(); } }, '✕')));
     row.style.setProperty('--dot', `var(${COLORS[habit.color] ?? COLORS.coral})`);
     return row;
   }
@@ -543,6 +573,117 @@ export async function init(ws, toolHooks) {
         input.focus();
       },
     });
+  }
+
+  /* ---------- Obiettivi ----------
+     Da spuntare, oppure da contare: i pallini li conta da solo. Si vede quanto
+     è stato fatto, mai un ritardo. Se il mese passa, una domanda sola. */
+  const monthYear = (month, now) => monthName(month) + (month.slice(0, 4) === now.month.slice(0, 4) ? '' : ` ${month.slice(0, 4)}`);
+
+  function openGoalForm(goal) {
+    const now = clock();
+    const habits = habitsOf(now.month);
+    if (goal?.habit && !habits.some((x) => x.id === goal.habit) && habitOf(goal)) habits.push(habitOf(goal));
+    let counting = Boolean(goal?.habit);
+    const input = h('input', { type: 'text', maxlength: 120, autocomplete: 'off', placeholder: t('pallini.goal.placeholder'), value: counting ? '' : goal?.text ?? '' });
+    const which = h('select', { 'aria-label': t('pallini.goal.habit') }, ...habits.map((x) => h('option', { value: x.id }, x.name)));
+    if (goal?.habit) which.value = goal.habit;
+    const many = h('input', { type: 'number', min: 1, max: MAX_TARGET, inputmode: 'numeric', value: goal?.target ?? 60, 'aria-label': t('pallini.goal.many') });
+    const end = `${now.month.slice(0, 4)}-12`;
+    const months = Array.from({ length: AHEAD + 1 }, (_, i) => monthsAfter(now.month, i));
+    if (goal && !months.includes(goal.by)) months.push(goal.by);
+    const by = h('select', { 'aria-label': t('pallini.goal.by') }, ...months.sort().map((m) => h('option', { value: m }, m === end ? t('pallini.goal.yearEnd', { year: end.slice(0, 4) }) : capital(monthYear(m, now)))));
+    by.value = goal?.by ?? end;
+
+    const textField = h('label', { class: 'pl-field' }, t('pallini.goal.what'), input);
+    const countField = h('div', { class: 'pl-field' }, t('pallini.goal.habit'), h('div', { class: 'pl-goalcount' }, which, many, h('span', {}, t('pallini.goal.times'))), h('p', { class: 'hint' }, t('pallini.goal.auto')));
+    const show = () => { textField.hidden = counting; countField.hidden = !counting; };
+    const kinds = ['check', 'count'].map((kind) => {
+      const radio = h('input', { type: 'radio', name: 'pl-goalkind', value: kind, onchange: () => { counting = kind === 'count'; show(); } });
+      radio.checked = counting === (kind === 'count');
+      return h('label', {}, radio, h('span', {}, t(`pallini.goal.${kind}`)));
+    });
+    show();
+
+    openForm({
+      kind: 'goal', item: goal, focus: counting ? many : input,
+      title: t(goal ? 'pallini.goal.edit' : 'pallini.goal.title'),
+      // Per contare serve un'abitudine; un obiettivo già creato non cambia tipo
+      fields: [!goal && habits.length > 0 && h('div', { class: 'pl-chips', role: 'radiogroup', 'aria-label': t('pallini.goal.title') }, ...kinds),
+        textField, countField, h('label', { class: 'pl-field' }, t('pallini.goal.by'), by)],
+      more: goal && h('div', { class: 'pl-buttons pl-more' }, small(t('pallini.remove'), () => { remove(goal); closeForm(); })),
+      submit: (next) => {
+        const target = clamp(Math.round(Number(many.value)) || 0, 0, MAX_TARGET);
+        const text = counting ? habits.find((x) => x.id === which.value)?.name : input.value.trim() || goal?.text;
+        const valid = text && (!counting || target > 0);
+        if (valid) {
+          const item = goal ?? newItem(TOOL, 'goal', { order: nextOrder('goal'), from: now.today, done: null });
+          Object.assign(item, { text, by: by.value }, counting ? { habit: which.value, target } : {});
+          save(item);
+        }
+        if (!next) { closeForm(); return; }
+        input.value = '';
+        draw();
+        (counting ? many : input).focus();
+      },
+    });
+  }
+
+  function goalRow(goal, now) {
+    if (form?.kind === 'goal' && form.id === goal.id) return form.el;
+    const pencil = button({ class: 'pl-pencil', 'aria-label': t('pallini.edit', { name: goal.text }), dataset: { key: `goal-${goal.id}` }, onclick: () => openGoalForm(goal) }, '✎');
+    const until = goal.by !== `${now.month.slice(0, 4)}-12` && !reached(goal) && h('small', {}, t('pallini.goal.until', { month: monthYear(goal.by, now) }));
+    if (!goal.habit) {
+      const box = h('input', { type: 'checkbox', dataset: { key: `goalbox-${goal.id}` }, onchange: () => { goal.done = box.checked ? clock().today : null; save(goal); draw(); } });
+      box.checked = Boolean(goal.done);
+      return h('div', { class: `pl-task${goal.done ? ' is-done' : ''}` },
+        h('label', {}, box, h('span', { class: 'pl-check' }, tick()), h('span', { class: 'pl-text' }, goal.text, until)), pencil);
+    }
+    const habit = habitOf(goal);
+    const n = countGoal(goal);
+    const name = habit?.name ?? goal.text;
+    const fill = h('span');
+    fill.style.width = `${Math.min(100, (n / goal.target) * 100)}%`;
+    fill.style.background = `var(${COLORS[habit?.color] ?? COLORS.coral})`;
+    return h('div', { class: `pl-goalrow${n >= goal.target ? ' is-done' : ''}` },
+      h('div', { class: 'pl-body' },
+        h('div', { class: 'pl-line' }, h('span', { class: 'pl-text' }, t('pallini.goal.row', { name, target: goal.target }), until),
+          h('span', { class: 'pl-info' }, n >= goal.target ? h('b', {}, t('pallini.goal.reached')) : t('pallini.goal.sofar', { n }))),
+        h('div', { class: 'pl-bar', 'aria-hidden': 'true' }, fill)),
+      pencil);
+  }
+
+  /** Il mese scelto è passato: tre strade, tutte vanno bene */
+  function goalAsk(goal, now) {
+    const year = now.month.slice(0, 4);
+    const sameYear = goal.by.slice(0, 4) === year;
+    const to = (month) => () => { goal.by = month; save(goal); draw(); };
+    return h('div', { class: 'pl-late' }, h('p', {}, t('pallini.goal.ask', { name: goal.habit ? habitOf(goal)?.name ?? goal.text : goal.text, month: monthYear(goal.by, now) })),
+      small(t('pallini.goal.more'), to(monthsAfter(now.month, 1))),
+      small(t(sameYear ? 'pallini.goal.thisEnd' : 'pallini.goal.thisYear'), to(`${year}-12`)),
+      small(t('pallini.goal.letgo'), () => { remove(goal); draw(); }));
+  }
+
+  function drawGoals(now, view) {
+    els.goalsBox.hidden = Boolean(view.when);
+    if (view.when) return;
+    const year = now.month.slice(0, 4);
+    // Quelli raggiunti restano fino a fine anno: fa piacere rivederli
+    const goals = alive('goal').filter((x) => !reached(x) || (x.done ?? x.by).slice(0, 4) >= year).sort((a, b) => reached(a) - reached(b) || byOrder(a, b));
+    const late = goals.find((x) => !reached(x) && x.by < now.month);
+    const adding = form?.kind === 'goal' && form.id === 'new';
+    if (form?.kind === 'goal') unfolded.goals = true;
+    const isOpen = unfolded.goals;
+    els.goalsBox.classList.toggle('is-open', isOpen);
+    els.goalsBox.replaceChildren(...[
+      h('h4', {}, button({ class: 'pl-dayhead', 'aria-expanded': String(isOpen), dataset: { key: 'goals' }, onclick: () => { unfolded.goals = !isOpen; if (form?.kind === 'goal') closeForm(); else draw(); } },
+        h('span', { class: 'pl-dayname' }, t('pallini.goals', { year })), h('span', { class: 'pl-daysum' }), h('span', { class: 'pl-arrow', 'aria-hidden': 'true' }))),
+      isOpen && h('div', { class: 'pl-daybody', id: 'pl-goals' }, ...[
+        goals.length === 0 && !adding && h('p', { class: 'hint' }, t('pallini.goals.empty')),
+        ...goals.flatMap((x) => (x === late && form?.id !== x.id ? [goalRow(x, now), goalAsk(x, now)] : [goalRow(x, now)])),
+        adding ? form.el : button({ class: 'pl-add', dataset: { key: 'new-goal' }, onclick: () => openGoalForm(null) }, t('pallini.goal.new')),
+      ].filter(Boolean)),
+    ].filter(Boolean));
   }
 
   function dayName(day) {
@@ -922,7 +1063,7 @@ export async function init(ws, toolHooks) {
   /** In cima al Mese: ‹ gennaio ›, come nella Settimana. Indietro fin dove c'è qualcosa, avanti un anno */
   function monthHead(view, now) {
     const first = [now.month, ...alive('habit').map((x) => x.from), ...alive('dot').map((x) => x.day.slice(0, 7)), ...alive('task').filter((x) => x.done).map((x) => x.done.slice(0, 7))].sort()[0];
-    const to = (month) => () => { shownMonth = month === now.month ? null : month; unfolded.habits = false; unfolded.tasks = false; open = null; note = null; closeForm(); };
+    const to = (month) => () => { shownMonth = month === now.month ? null : month; unfolded.habits = false; unfolded.tasks = false; open = null; note = null; cheer = null; closeForm(); };
     const turn = (month, key, label, sign, off) => button({ class: 'btn pl-turn', 'aria-label': label, disabled: off, dataset: { key }, onclick: to(month) }, sign);
     const year = view.month.slice(0, 4) === now.month.slice(0, 4) ? '' : ` ${view.month.slice(0, 4)}`;
     const total = alive('dot').filter((x) => x.day.startsWith(view.month)).length;
@@ -965,6 +1106,8 @@ export async function init(ws, toolHooks) {
       rest.length > 0 && fold('habits', t('pallini.more.habits', { n: rest.length }), rest.map((x) => x.name).join(' · '), rest.map((x) => habitRow(x, view))),
       form?.kind === 'habit' && form.id === 'new' ? form.el : view.when !== 'past' && button({ class: 'pl-add', dataset: { key: 'new-habit' }, onclick: () => openHabitForm(null) }, t('pallini.habit.new')),
     ].filter(Boolean));
+
+    drawGoals(now, view);
 
     // Da fare: in vista solo le cose importanti, il resto in una tendina
     const name = monthName(month);
@@ -1065,7 +1208,7 @@ export async function init(ws, toolHooks) {
   $('.pl-backup', ws).append(backupBox({
     tool: TOOL,
     isValid,
-    describe: (list) => [['habit', 'pallini.n.habit'], ['dot', 'pallini.total'], ['task', 'pallini.n.task']]
+    describe: (list) => [['habit', 'pallini.n.habit'], ['dot', 'pallini.total'], ['task', 'pallini.n.task'], ['goal', 'pallini.n.goal']]
       .map(([type, key]) => t(key, { n: list.filter((x) => x.type === type).length })).join(' · '),
     onImport: () => { form = null; load(); },
   }));
